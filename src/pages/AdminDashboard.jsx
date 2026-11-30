@@ -206,6 +206,7 @@ const [form, setForm] = useState({
     try {
       setLoading(true);
       const data = await api.getAllEmployees();
+      console.log("Employee API Response:", data);
       setEmployees(data);
     } catch (error) {
       console.error(error);
@@ -845,7 +846,7 @@ const handleToggleEmployeeStatus = async (employee) => {
                   <MaterialReactTable
                     columns={[
 {
-  accessorKey: "employeeId",
+  accessorKey: "employeeCode",
   header: "Employee Code",
   Cell: ({ row, cell }) => {
     const employeeUuid = row.original.id;

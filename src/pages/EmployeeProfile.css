@@ -654,3 +654,149 @@
 .employee-attendance-section .MuiTableBody-root .MuiTableRow-root:hover .MuiTableCell-root {
     background-color: #252525 !important;
 }
+
+/* =====================================
+   EMPLOYEE LEAVE HISTORY
+===================================== */
+
+.profile-tab-content {
+  width: 100%;
+  min-width: 0;
+}
+
+/* Leave history heading */
+.profile-tab-content h5 {
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.profile-tab-content p {
+  color: #aebbc4;
+}
+
+/* Records count badge */
+.profile-tab-content .badge.bg-info {
+  background-color: #17a2b8 !important;
+  padding: 8px 13px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* Leave history table container */
+.profile-tab-content .table-responsive {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid #263c45;
+  border-radius: 10px;
+  margin-top: 18px;
+}
+
+/* Table */
+.profile-tab-content .table {
+  width: 100%;
+  min-width: 850px;
+  margin-bottom: 0;
+  background-color: #111c22;
+  color: #dce5e9;
+  border-collapse: collapse;
+}
+
+/* Table heading */
+.profile-tab-content .table thead th {
+  background-color: #19313a;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  padding: 15px 12px;
+  border-bottom: 1px solid #31505b;
+  white-space: nowrap;
+}
+
+/* Table body */
+.profile-tab-content .table tbody td {
+  background-color: #111c22;
+  color: #cbd5da;
+  font-size: 13px;
+  padding: 14px 12px;
+  border-bottom: 1px solid #263940;
+  vertical-align: middle;
+}
+
+/* Hover effect */
+.profile-tab-content .table-hover tbody tr:hover td {
+  background-color: #1c3038;
+  color: #ffffff;
+}
+
+/* Remove last row border */
+.profile-tab-content .table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+/* Status badges */
+.profile-tab-content .table .badge {
+  display: inline-block;
+  min-width: 75px;
+  padding: 7px 11px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.profile-tab-content .badge.bg-success {
+  background-color: #145c43 !important;
+  color: #70e0ad !important;
+}
+
+.profile-tab-content .badge.bg-danger {
+  background-color: #642c35 !important;
+  color: #ff9da7 !important;
+}
+
+.profile-tab-content .badge.bg-warning {
+  background-color: #66501d !important;
+  color: #ffdc83 !important;
+}
+
+/* Loading and error messages */
+.profile-tab-content .text-info {
+  color: #42c7df !important;
+}
+
+.profile-tab-content .text-danger {
+  color: #ff737d !important;
+}
+
+/* Empty leave history */
+.profile-tab-content .text-center.py-4 {
+  background-color: #111c22;
+  border: 1px dashed #34505a;
+  border-radius: 10px;
+  padding: 35px 15px !important;
+  margin-top: 15px;
+}
+
+.profile-tab-content .text-center .bi {
+  color: #6b8994 !important;
+}
+
+/* Responsive layout */
+@media (max-width: 768px) {
+  .profile-tab-content {
+    padding: 12px;
+  }
+
+  .profile-tab-content .table thead th {
+    font-size: 11px;
+    padding: 12px 10px;
+  }
+
+  .profile-tab-content .table tbody td {
+    font-size: 12px;
+    padding: 11px 10px;
+  }
+}

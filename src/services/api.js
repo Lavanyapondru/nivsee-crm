@@ -43,6 +43,74 @@ const attendanceRequest = async (endpoint, options = {}) => {
 };
 
 
+// PROTECTED EMPLOYEE LEAVE API REQUEST
+
+
+const employeeLeaveRequest = async (endpoint, options = {}) => {
+  const token = localStorage.getItem("nivsee_employee_token");
+
+  if (!token) {
+    throw new Error("Employee token not found. Please login again.");
+  }
+
+  const response = await fetch(
+    `${API_URL}/api/leaves${endpoint}`,
+    {
+      ...options,
+      headers: {
+        ...(options.body
+          ? { "Content-Type": "application/json" }
+          : {}),
+        ...options.headers,
+        Authorization: `Bearer ${token}`,
+      },
+    }
+  );
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(data.message || "Employee leave request failed");
+  }
+
+  return data;
+};
+
+
+// PROTECTED ADMIN LEAVE API REQUEST
+const adminLeaveRequest = async (endpoint, options = {}) => {
+  const token = localStorage.getItem("nivsee_admin_token");
+
+  if (!token) {
+    throw new Error("Admin token not found. Please login again.");
+  }
+
+  const response = await fetch(
+    `${API_URL}/api/leaves${endpoint}`,
+    {
+      ...options,
+      headers: {
+        ...(options.body
+          ? { "Content-Type": "application/json" }
+          : {}),
+        ...options.headers,
+        Authorization: `Bearer ${token}`,
+      },
+    }
+  );
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(data.message || "Admin leave request failed");
+  }
+
+  return data;
+};
+
+
+
+
 // Protected API helper for admin attendance
 const adminAttendanceRequest = async () => {
     const token = localStorage.getItem("nivsee_admin_token");
@@ -71,6 +139,8 @@ const adminAttendanceRequest = async () => {
 
     return data;
 };
+
+// Protected API helper for Admin Leave Management
 
 
 
@@ -289,7 +359,8 @@ getAllEmployees: async () => {
     if (!response.ok) {
         throw new Error(data.message || "Unable to fetch employees");
     }
-
+console.log("Full API Response:", data);
+console.log("Employee Records:", data.employees);
     return data.employees;
 },
 
@@ -509,66 +580,62 @@ getAllAttendance: async () => {
     return data.attendance || [];
 },
 
+// LEAVE MANAGEMENT APIs
+// Node.js + Express + MySQL + JWT
+// ==========================================
 
-// Get all leave requests for Admin Dashboard
+// 1. Admin: Get all employee leave applications
 getAllLeaves: async () => {
-  const response = await fetch(`${LEAVE_API}/leaves`);
+  const data = await adminLeaveRequest("");
 
-  if (!response.ok) {
-    throw new Error("Unable to fetch leave requests");
-  }
-
-  return response.json();
+  return data.leaves || [];
 },
 
-// Get leave requests for a particular employee
+// 2. Employee: Get logged-in employee's leave history
 getEmployeeLeaves: async (employeeRecordId) => {
-  const response = await fetch(
-    `${LEAVE_API}/leaves?employeeRecordId=${encodeURIComponent(employeeRecordId)}`
-  );
+  // Employee identity comes from the verified JWT.
+  const data = await employeeLeaveRequest("/my");
 
-  if (!response.ok) {
-    throw new Error("Unable to fetch employee leave requests");
-  }
-
-  return response.json();
+  return data.leaves || [];
 },
 
-// Submit employee leave request
+// 3. Employee: Submit a new leave application
 addLeave: async (leave) => {
-  const response = await fetch(`${LEAVE_API}/leaves`, {
+  // Calculate inclusive leave days
+  const startDate = new Date(`${leave.fromDate}T00:00:00`);
+  const endDate = new Date(`${leave.toDate}T00:00:00`);
+
+  const totalDays =
+    Math.round((endDate - startDate) / (1000 * 60 * 60 * 24)) + 1;
+
+  const requestBody = {
+    leaveType: leave.leaveType || "General",
+    fromDate: leave.fromDate,
+    toDate: leave.toDate,
+    totalDays,
+    reason: leave.reason,
+  };
+
+  return await employeeLeaveRequest("", {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify(leave)
+    body: JSON.stringify(requestBody),
   });
-
-  if (!response.ok) {
-    throw new Error("Unable to submit leave request");
-  }
-
-  return response.json();
 },
 
-// Admin updates leave status
+// 4. Admin: Approve or reject a leave application
 updateLeave: async (leaveId, updates) => {
-  const response = await fetch(
-    `${LEAVE_API}/leaves/${encodeURIComponent(leaveId)}`,
+  const requestBody = {
+    status: updates.status,
+    remarks: updates.remarks || "",
+  };
+
+  return await adminLeaveRequest(
+    `/${encodeURIComponent(leaveId)}/status`,
     {
       method: "PATCH",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify(updates)
+      body: JSON.stringify(requestBody),
     }
   );
-
-  if (!response.ok) {
-    throw new Error("Unable to update leave request");
-  }
-
-  return response.json();
 },
 
   // ==============================

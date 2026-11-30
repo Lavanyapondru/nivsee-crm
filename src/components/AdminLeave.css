@@ -139,3 +139,16 @@
 .admin-leave-alert-close:hover {
   color: #092337;
 }
+
+/* Clickable employee code in Admin Leave table */
+.admin-leave-employee-link {
+  color: #59f2fe;
+  font-weight: 600;
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.admin-leave-employee-link:hover {
+  color: #ffffff;
+  text-decoration: underline;
+}

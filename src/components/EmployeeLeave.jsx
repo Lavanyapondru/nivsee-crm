@@ -13,10 +13,21 @@ const initialForm = {
 
 const formatDate = (value) => {
   if (!value) return "--";
-  return new Date(`${value}T00:00:00`).toLocaleDateString("en-IN", {
+
+  // Extract YYYY-MM-DD, including from MySQL ISO date strings
+  const dateValue = String(value).slice(0, 10);
+  const [year, month, day] = dateValue.split("-");
+
+  if (!year || !month || !day) return "--";
+
+  return new Date(
+    Number(year),
+    Number(month) - 1,
+    Number(day)
+  ).toLocaleDateString("en-IN", {
     day: "2-digit",
     month: "short",
-    year: "numeric"
+    year: "numeric",
   });
 };
 
@@ -42,26 +53,47 @@ export default function EmployeeLeave({
   setMessage("");
 };
 
-  const loadLeaves = async () => {
-    if (!employeeRecordId) {
-      setError("Employee session was not found. Please log in again.");
-      setLoading(false);
-      return;
-    }
+ const loadLeaves = async () => {
+  if (!employeeRecordId) {
+    setError("Employee session was not found. Please log in again.");
+    setLoading(false);
+    return;
+  }
 
-    try {
-      setLoading(true);
-      setError("");
-      const data = await api.getEmployeeLeaves(employeeRecordId);
-      setLeaves(Array.isArray(data) ? data : []);
-    } catch (err) {
-      console.error("Leave loading error:", err);
-      setError("Unable to load your leave requests. Please check the leave server.");
-    } finally {
-      setLoading(false);
-    }
-  };
+  try {
+    setLoading(true);
+    setError("");
 
+    const response = await api.getEmployeeLeaves(employeeRecordId);
+
+    // Extract the leaves array from the backend response
+    const records = Array.isArray(response)
+      ? response
+      : response.leaves || [];
+
+    // Convert MySQL field names into the names used by the React table
+    const formattedLeaves = records.map((leave) => ({
+      ...leave,
+      appliedDate: leave.created_at
+        ? String(leave.created_at).slice(0, 10)
+        : leave.appliedDate,
+      fromDate: leave.from_date
+        ? String(leave.from_date).slice(0, 10)
+        : leave.fromDate,
+      toDate: leave.to_date
+        ? String(leave.to_date).slice(0, 10)
+        : leave.toDate,
+      totalDays: Number(leave.total_days || 0),
+    }));
+
+    setLeaves(formattedLeaves);
+  } catch (err) {
+    console.error("Leave loading error:", err);
+    setError("Unable to load your leave requests. Please try again.");
+  } finally {
+    setLoading(false);
+  }
+};
   useEffect(() => {
     loadLeaves();
     // employeeRecordId identifies the logged-in employee.

@@ -1,6 +1,6 @@
 
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import { MaterialReactTable } from "material-react-table";
 import { api } from "../services/api";
 import "./EmployeeProfile.css";
@@ -108,6 +108,8 @@ const calculateWorkingHours = (record) => {
 
 function EmployeeProfile() {
     const { id } = useParams();
+    // Read the requested profile tab from the URL
+const [searchParams] = useSearchParams();
 
     const [employee, setEmployee] = useState(null);
     const [loading, setLoading] = useState(true);
@@ -117,7 +119,17 @@ function EmployeeProfile() {
     const [saveMessage, setSaveMessage] = useState("");
     const [photoError, setPhotoError] = useState(false);
 
-    const [activeTab, setActiveTab] = useState("Attendance");
+const [activeTab, setActiveTab] = useState(() => {
+    const requestedTab = searchParams.get("tab");
+
+    // Open the requested tab when it is valid
+    return tabs.some((tab) => tab.name === requestedTab)
+        ? requestedTab
+        : "Attendance";
+});    // Employee leave history
+const [employeeLeaves, setEmployeeLeaves] = useState([]);
+const [leavesLoading, setLeavesLoading] = useState(false);
+const [leavesError, setLeavesError] = useState("");
 
     // Edit mode
     const [isEditMode, setIsEditMode] = useState(false);
@@ -284,6 +296,50 @@ function EmployeeProfile() {
     useEffect(() => {
         loadEmployee();
     }, [id]);
+    // Fetch leave history for the selected employee
+
+// Fetch leave history for the selected employee
+useEffect(() => {
+    const loadEmployeeLeaves = async () => {
+        try {
+            setLeavesLoading(true);
+            setLeavesError("");
+
+            // Fetch leave records using the existing Admin API
+            const allLeaves = await api.getAllLeaves();
+
+            // Keep only records belonging to this employee
+            const filteredLeaves = allLeaves.filter(
+                (leave) => String(leave.employee_id) === String(id)
+            );
+
+            setEmployeeLeaves(filteredLeaves);
+
+        } catch (error) {
+            console.error("Employee Leave History Error:", error);
+
+            setLeavesError(
+                error.message || "Unable to load employee leave history."
+            );
+        } finally {
+            setLeavesLoading(false);
+        }
+    };
+
+    if (id) {
+        loadEmployeeLeaves();
+    }
+}, [id]);
+
+// Automatically activate the tab requested in the URL
+useEffect(() => {
+    const requestedTab = searchParams.get("tab");
+
+    if (tabs.some((tab) => tab.name === requestedTab)) {
+        setActiveTab(requestedTab);
+    }
+}, [searchParams]);
+
 
     // Populate form using existing employee details
     const openEditMode = () => {
@@ -905,9 +961,9 @@ function EmployeeProfile() {
                         </div>
 
                      <div className="profile-tab-content" key={activeTab}>
-{activeTab === "Attendance" ? (
+                      {activeTab === "Attendance" ? (
 
-    <div className="employee-attendance-section">
+                   <div className="employee-attendance-section">
 
         {/* =================================
             TODAY'S ATTENDANCE
@@ -1074,25 +1130,131 @@ function EmployeeProfile() {
 
 ) : (
 
-    // Other profile tabs keep their existing Coming Soon content
-    <>
-        <div className="profile-coming-icon">
-            <i className={`bi ${
-                tabs.find((tab) => tab.name === activeTab)?.icon
-            }`}></i>
+   <div className="profile-tab-content" key={activeTab}>
+
+  {activeTab === "Leaves" ? (
+
+    <div className="w-100">
+
+      {/* Leave History Heading */}
+      <div className="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+        <div>
+          <h5 className="mb-1">Employee Leave History</h5>
+          <p className="text-secondary mb-0">
+            Leave applications and their current status.
+          </p>
         </div>
 
-        <h5>{activeTab}</h5>
+        <span className="badge bg-info text-dark">
+          {employeeLeaves.length} Records
+        </span>
+      </div>
 
-        <p>
-            {activeTab} information for this employee will be updated soon.
-        </p>
+      {/* Loading */}
+      {leavesLoading ? (
+        <p className="text-info">Loading leave history...</p>
 
-        <span>Coming Soon</span>
+      ) : leavesError ? (
+
+        <p className="text-danger">{leavesError}</p>
+
+      ) : employeeLeaves.length === 0 ? (
+
+        <div className="text-center py-4">
+          <i className="bi bi-calendar-x fs-1 text-secondary"></i>
+          <p className="mt-2 mb-0">
+            No leave applications found for this employee.
+          </p>
+        </div>
+
+      ) : (
+
+        <div className="table-responsive">
+
+          <table className="table table-dark table-hover align-middle">
+
+            <thead>
+              <tr>
+                <th>From Date</th>
+                <th>To Date</th>
+                <th>Days</th>
+                <th>Reason</th>
+                <th>Applied Date</th>
+                <th>Status</th>
+                {/* <th>Admin Remarks</th> */}
+              </tr>
+            </thead>
+
+            <tbody>
+              {employeeLeaves.map((leave) => (
+
+                <tr key={leave.id}>
+
+                  <td>{formatDate(leave.from_date)}</td>
+
+                  <td>{formatDate(leave.to_date)}</td>
+
+                  <td>{leave.total_days}</td>
+
+                  <td>{leave.reason || "--"}</td>
+
+                  <td>
+                    {formatDate(leave.created_at)}
+                  </td>
+
+                  <td>
+                    <span
+                      className={`badge ${
+                        leave.status === "Approved"
+                          ? "bg-success"
+                          : leave.status === "Rejected"
+                          ? "bg-danger"
+                          : "bg-warning text-dark"
+                      }`}
+                    >
+                      {leave.status}
+                    </span>
+                  </td>
+
+                  {/* <td>{leave.admin_remarks || "--"}</td> */}
+
+                </tr>
+
+              ))}
+            </tbody>
+
+          </table>
+
+        </div>
+      )}
+
+    </div>
+
+  ) : (
+
+    /* Other profile tabs */
+    <>
+      <div className="profile-coming-icon">
+        <i className={`bi ${
+          tabs.find((tab) => tab.name === activeTab)?.icon
+        }`}></i>
+      </div>
+
+      <h5>{activeTab}</h5>
+
+      <p>
+        {activeTab} information for this employee will be updated soon.
+      </p>
+
+      <span>Coming Soon</span>
     </>
 
+  )}
+
+</div>
 )}
 </div>
+
                     </section>
                 </>
             )}
