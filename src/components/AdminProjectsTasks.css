@@ -827,3 +827,238 @@
     padding: 8px 10px 14px;
   }
 }
+
+
+/* New project creation form */
+.admin-project-create-form { padding: 24px; }
+.admin-project-form-section { padding: 20px 0; border-top: 1px solid rgba(165, 186, 200, 0.14); }
+.admin-project-section-title { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+.admin-project-section-title > span { display: grid; width: 34px; height: 34px; place-items: center; color: var(--navy); background: var(--cyan); border-radius: 9px; font-size: 12px; font-weight: 800; }
+.admin-project-section-title strong, .admin-project-section-title small { display: block; }
+.admin-project-section-title strong { color: var(--white); font-size: 14px; }
+.admin-project-section-title small { margin-top: 3px; color: var(--muted); font-size: 11px; }
+.admin-project-time-indicator { height: 100%; min-height: 88px; padding: 13px 15px; background: rgba(89, 242, 254, 0.07); border: 1px solid rgba(89, 242, 254, 0.25); border-radius: 9px; }
+.admin-project-time-indicator > div:first-child { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+.admin-project-time-indicator span { color: var(--muted); font-size: 12px; }
+.admin-project-time-indicator strong { color: var(--cyan); font-size: 15px; }
+.admin-project-time-track { height: 5px; margin: 10px 0 7px; overflow: hidden; background: rgba(165, 186, 200, 0.18); border-radius: 10px; }
+.admin-project-time-track span { display: block; height: 100%; background: var(--cyan); border-radius: inherit; }
+.admin-project-time-indicator small { color: var(--muted); font-size: 11px; }
+.admin-project-optional-settings { padding: 14px 0 0; border-top: 1px solid rgba(165, 186, 200, 0.14); }
+.admin-project-optional-settings summary { color: var(--cyan); cursor: pointer; font-size: 13px; font-weight: 600; }
+.admin-project-optional-settings summary span { color: var(--muted); font-weight: 400; }
+.admin-project-category-label { display: inline-block; margin-top: 13px; padding: 4px 9px; color: var(--cyan); background: rgba(89, 242, 254, 0.08); border: 1px solid rgba(89, 242, 254, 0.2); border-radius: 6px; font-size: 11px; }
+@media (max-width: 767px) { .admin-project-create-form { padding: 16px; } .admin-project-form-section { padding: 16px 0; } }
+
+/* =========================================
+   TECHNOLOGY SELECTION PANEL
+========================================= */
+
+.technology-selection {
+  padding: 22px;
+  border: 1px solid rgba(89, 232, 245, 0.4);
+  border-radius: 16px;
+  background: linear-gradient(
+    135deg,
+    rgba(89, 232, 245, 0.09),
+    rgba(10, 25, 47, 0.8)
+  );
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.18);
+  animation: techPanelEnter 0.5s ease both;
+}
+
+.technology-selection-title {
+  font-weight: 700;
+  color: var(--cyan);
+  margin-bottom: 20px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.technology-selection-title i {
+  font-size: 21px;
+}
+
+/* =========================================
+   TECHNOLOGY CARDS
+========================================= */
+
+.technology-card {
+  position: relative;
+  height: 100%;
+  min-height: 155px;
+  padding: 20px;
+  border: 1px solid rgba(89, 232, 245, 0.3);
+  border-radius: 14px;
+  background: linear-gradient(
+    145deg,
+    var(--navy-light),
+    rgba(12, 35, 58, 0.95)
+  );
+  color: var(--white);
+  transition:
+    transform 0.3s ease,
+    border-color 0.3s ease,
+    box-shadow 0.3s ease,
+    background 0.3s ease;
+  animation: techCardEnter 0.55s ease both;
+  overflow: hidden;
+}
+
+.technology-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 100%;
+  height: 2px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--cyan),
+    transparent
+  );
+  transition: left 0.5s ease;
+}
+
+.technology-card:hover::before {
+  left: 100%;
+}
+
+.technology-card:hover {
+  transform: translateY(-6px);
+  border-color: var(--cyan);
+  box-shadow:
+    0 10px 25px rgba(0, 220, 255, 0.13),
+    0 0 12px rgba(89, 232, 245, 0.12);
+}
+
+.technology-card h6 {
+  font-weight: 700;
+  color: var(--cyan);
+  margin-bottom: 15px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgba(89, 232, 245, 0.2);
+}
+
+.technology-card h6 i {
+  font-size: 18px;
+}
+
+/* =========================================
+   CHECKBOX AND RADIO OPTIONS
+========================================= */
+
+.technology-card .form-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-left: 0;
+  margin-bottom: 10px;
+}
+
+.technology-card .form-check-input {
+  float: none;
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  cursor: pointer;
+  background-color: transparent;
+  border: 1.5px solid var(--cyan);
+  transition:
+    background-color 0.2s ease,
+    box-shadow 0.2s ease,
+    transform 0.2s ease;
+}
+
+.technology-card .form-check-input:checked {
+  background-color: var(--cyan);
+  border-color: var(--cyan);
+  box-shadow: 0 0 9px rgba(89, 232, 245, 0.45);
+}
+
+.technology-card .form-check-input:hover {
+  transform: scale(1.12);
+  box-shadow: 0 0 8px rgba(89, 232, 245, 0.4);
+}
+
+.technology-card .form-check-input:focus {
+  box-shadow: 0 0 0 3px rgba(89, 232, 245, 0.18);
+}
+
+.technology-card .form-check-label {
+  color: var(--white);
+  cursor: pointer;
+  font-size: 14px;
+  transition: color 0.2s ease;
+}
+
+.technology-card .form-check:hover .form-check-label {
+  color: var(--cyan);
+}
+
+/* =========================================
+   ANIMATIONS
+========================================= */
+
+@keyframes techPanelEnter {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes techCardEnter {
+  from {
+    opacity: 0;
+    transform: translateY(15px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Stagger card animations */
+.technology-card:nth-child(1) {
+  animation-delay: 0.08s;
+}
+
+.technology-card:nth-child(2) {
+  animation-delay: 0.16s;
+}
+
+.technology-card:nth-child(3) {
+  animation-delay: 0.24s;
+}
+
+/* Accessibility: respect reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  .technology-selection,
+  .technology-card {
+    animation: none;
+    transition: none;
+  }
+
+  .technology-card:hover {
+    transform: none;
+  }
+}
+
+/* Responsive layout */
+@media (max-width: 576px) {
+  .technology-selection {
+    padding: 15px;
+  }
+
+  .technology-card {
+    min-height: auto;
+    padding: 16px;
+  }
+}

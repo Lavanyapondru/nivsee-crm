@@ -7,7 +7,20 @@ import "./EmployeeTaks.css";
 const getStatusClass = (status) =>
   (status || "Pending").toLowerCase().replace(/\s+/g, "-");
 
-const EmployeeTasks = ({ employeeId }) => {
+const mapTask = (task) => ({
+  ...task,
+  id: task.id,
+  taskName: task.task_name || task.taskName || "",
+  description: task.description || "",
+  projectName: task.projectName || task.project_name || "",
+  assignedAt: task.assigned_at || task.assignedAt || null,
+  deadline: task.deadline || "",
+  status: task.status || "Pending",
+  employeeMessage:
+    task.employee_message || task.employeeMessage || "",
+});
+
+const EmployeeTasks = () => {
   const [tasks, setTasks] = useState([]);
   const [drafts, setDrafts] = useState({});
   const [loading, setLoading] = useState(true);
@@ -15,112 +28,122 @@ const EmployeeTasks = ({ employeeId }) => {
   const [savingTaskId, setSavingTaskId] = useState(null);
   const [successMessage, setSuccessMessage] = useState("");
 
-  useEffect(() => {
-    if (!employeeId) {
-      setTasks([]);
+  const loadTasks = async () => {
+    try {
+      setLoading(true);
+      setError("");
+
+      const data = await api.getEmployeeTasks();
+      const assignedTasks = data.map(mapTask);
+
+      setTasks(assignedTasks);
+
+      const initialDrafts = {};
+      assignedTasks.forEach((task) => {
+        initialDrafts[task.id] = {
+          message: task.employeeMessage || "",
+        };
+      });
+
+      setDrafts(initialDrafts);
+    } catch (err) {
+      console.error("Unable to load employee tasks:", err);
+      setError(err.message || "Unable to load assigned tasks.");
+    } finally {
       setLoading(false);
-      return;
     }
+  };
 
-    const loadTasks = async () => {
-      try {
-        setLoading(true);
-        setError("");
-
-        const data = await api.getEmployeeTasks(employeeId);
-        const assignedTasks = Array.isArray(data) ? data : [];
-
-        setTasks(assignedTasks);
-
-        const initialDrafts = {};
-
-        assignedTasks.forEach((task) => {
-          initialDrafts[task.id] = {
-            status: task.status || "Pending",
-            message: task.employeeMessage || "",
-          };
-        });
-
-        setDrafts(initialDrafts);
-      } catch (err) {
-        console.error("Unable to load employee tasks:", err);
-        setError("Unable to load assigned tasks.");
-      } finally {
-        setLoading(false);
-      }
-    };
-
+  useEffect(() => {
     loadTasks();
-  }, [employeeId]);
+  }, []);
 
-  const handleDraftChange = (taskId, field, value) => {
+  const handleMessageChange = (taskId, value) => {
     setDrafts((previous) => ({
       ...previous,
       [taskId]: {
         ...previous[taskId],
-        [field]: value,
+        message: value,
       },
     }));
   };
 
-  const handleSubmit = async (task) => {
-    const draft = drafts[task.id];
+  const updateTaskInTable = (updatedTask) => {
+    const mappedTask = mapTask(updatedTask);
 
-    if (!draft?.message?.trim()) {
-      setError("Please enter your work update before submitting.");
-      return;
-    }
+    setTasks((previous) =>
+      previous.map((task) =>
+        String(task.id) === String(mappedTask.id)
+          ? mappedTask
+          : task
+      )
+    );
+  };
 
+  const handleTaskAction = async (task, action) => {
     try {
       setSavingTaskId(task.id);
       setError("");
       setSuccessMessage("");
 
-      const submittedAt = new Date().toISOString();
+      let response;
 
-      const updatedTask = await api.updateTask(task.id, {
-        status: draft.status,
-        employeeMessage: draft.message.trim(),
-        employeeSubmittedAt: submittedAt,
-        updatedAt: submittedAt,
-      });
+      if (action === "start") {
+        response = await api.startMyTask(task.id);
+      } else if (action === "pause") {
+        response = await api.pauseMyTask(task.id);
+      } else if (action === "submit") {
+        const message = drafts[task.id]?.message?.trim();
 
-      setTasks((previous) =>
-        previous.map((item) =>
-          String(item.id) === String(task.id)
-            ? updatedTask
-            : item
-        )
-      );
+        if (!message) {
+          setError("Please enter your work update before submitting.");
+          return;
+        }
 
-      setSuccessMessage("Task update submitted successfully.");
+        response = await api.submitMyTask(task.id, message);
+      }
+
+      const updatedTask =
+        response?.task || response?.data || response;
+
+      if (updatedTask?.id) {
+        updateTaskInTable(updatedTask);
+      } else {
+        await loadTasks();
+      }
+
+      const messages = {
+        start: "Task started successfully.",
+        pause: "Task paused successfully.",
+        submit: "Task completed and submitted successfully.",
+      };
+
+      setSuccessMessage(messages[action]);
     } catch (err) {
-      console.error("Task submission error:", err);
-      setError("Unable to submit task update. Please try again.");
+      console.error("Task action failed:", err);
+      setError(err.message || "Unable to update task. Please try again.");
     } finally {
       setSavingTaskId(null);
     }
   };
 
-  // Material React Table columns
   const columns = [
     {
-  accessorKey: "assignedAt",
-  header: "Date",
-  size: 130,
-  Cell: ({ cell }) => {
-    const date = cell.getValue();
+      accessorKey: "assignedAt",
+      header: "Date",
+      size: 130,
+      Cell: ({ cell }) => {
+        const date = cell.getValue();
 
-    return date
-      ? new Date(date).toLocaleDateString("en-IN", {
-          day: "2-digit",
-          month: "short",
-          year: "numeric",
-        })
-      : "Not specified";
-  },
-},
-    
+        return date
+          ? new Date(date).toLocaleDateString("en-IN", {
+              day: "2-digit",
+              month: "short",
+              year: "numeric",
+            })
+          : "Not specified";
+      },
+    },
     {
       accessorKey: "taskName",
       header: "Task Details",
@@ -132,48 +155,34 @@ const EmployeeTasks = ({ employeeId }) => {
         </div>
       ),
     },
-    
     {
       accessorKey: "projectName",
       header: "Project",
       size: 150,
       Cell: ({ cell }) => cell.getValue() || "N/A",
     },
-    
     {
       accessorKey: "deadline",
       header: "Deadline",
       size: 120,
-      Cell: ({ cell }) => cell.getValue() || "Not specified",
+      Cell: ({ cell }) => {
+        const value = cell.getValue();
+        return value
+          ? String(value).slice(0, 10)
+          : "Not specified";
+      },
     },
     {
       accessorKey: "status",
-      header: "Update Status",
-      size: 160,
-      Cell: ({ row }) => {
-        const task = row.original;
-        const currentStatus =
-          drafts[task.id]?.status || task.status || "Pending";
+      header: "Status",
+      size: 140,
+      Cell: ({ cell }) => {
+        const status = cell.getValue() || "Pending";
 
         return (
-          <select
-            className={`employee-task-status status-${getStatusClass(
-              currentStatus
-            )}`}
-            value={currentStatus}
-            onChange={(e) =>
-              handleDraftChange(
-                task.id,
-                "status",
-                e.target.value
-              )
-            }
-          >
-            <option value="Pending">Pending</option>
-            <option value="In Progress">In Progress</option>
-            <option value="Completed">Completed</option>
-            <option value="On Hold">On Hold</option>
-          </select>
+          <span className={`employee-task-status status-${getStatusClass(status)}`}>
+            {status}
+          </span>
         );
       },
     },
@@ -183,6 +192,7 @@ const EmployeeTasks = ({ employeeId }) => {
       size: 260,
       Cell: ({ row }) => {
         const task = row.original;
+        const isCompleted = task.status === "Completed";
 
         return (
           <textarea
@@ -190,12 +200,9 @@ const EmployeeTasks = ({ employeeId }) => {
             rows="3"
             placeholder="Describe your work progress..."
             value={drafts[task.id]?.message || ""}
+            disabled={isCompleted}
             onChange={(e) =>
-              handleDraftChange(
-                task.id,
-                "message",
-                e.target.value
-              )
+              handleMessageChange(task.id, e.target.value)
             }
           />
         );
@@ -204,27 +211,64 @@ const EmployeeTasks = ({ employeeId }) => {
     {
       id: "action",
       header: "Action",
-      size: 130,
+      size: 150,
       enableSorting: false,
       enableColumnFilter: false,
       Cell: ({ row }) => {
         const task = row.original;
-        const currentStatus =
-          drafts[task.id]?.status || task.status || "Pending";
+        const status = task.status;
+        const isSaving = savingTaskId === task.id;
+
+        if (status === "Completed") {
+          return <span>Submitted</span>;
+        }
 
         return (
-          <button
-            type="button"
-            className={`employee-task-submit status-${getStatusClass(
-              currentStatus
-            )}`}
-            disabled={savingTaskId === task.id}
-            onClick={() => handleSubmit(task)}
-          >
-            {savingTaskId === task.id
-              ? "Submitting..."
-              : "Submit"}
-          </button>
+          <div className="employee-task-actions">
+            {status === "Pending" && (
+              <button
+                type="button"
+                className="employee-task-submit"
+                disabled={isSaving}
+                onClick={() => handleTaskAction(task, "start")}
+              >
+                {isSaving ? "Please wait..." : "Start"}
+              </button>
+            )}
+
+            {status === "On Hold" && (
+              <button
+                type="button"
+                className="employee-task-submit"
+                disabled={isSaving}
+                onClick={() => handleTaskAction(task, "start")}
+              >
+                {isSaving ? "Please wait..." : "Resume"}
+              </button>
+            )}
+
+            {status === "In Progress" && (
+              <>
+                <button
+                  type="button"
+                  className="employee-task-submit"
+                  disabled={isSaving}
+                  onClick={() => handleTaskAction(task, "pause")}
+                >
+                  Pause
+                </button>
+
+                <button
+                  type="button"
+                  className="employee-task-submit"
+                  disabled={isSaving}
+                  onClick={() => handleTaskAction(task, "submit")}
+                >
+                  {isSaving ? "Submitting..." : "Submit"}
+                </button>
+              </>
+            )}
+          </div>
         );
       },
     },
@@ -247,7 +291,6 @@ const EmployeeTasks = ({ employeeId }) => {
       {successMessage && (
         <div className="task-success-alert">
           <span>{successMessage}</span>
-
           <button
             type="button"
             onClick={() => setSuccessMessage("")}
@@ -280,51 +323,47 @@ const EmployeeTasks = ({ employeeId }) => {
                 pageSize: 5,
               },
             }}
-          muiTablePaperProps={{
-  className: "employee-task-mrt-paper",
-  elevation: 0,
-  sx: {
-    backgroundColor: "var(--navy)",
-    color: "var(--white)",
-    borderRadius: "12px",
-    overflow: "hidden",
-  },
-}}
-
-muiTableHeadCellProps={{
-  sx: {
-    backgroundColor: "var(--navy)",
-    color: "var(--cyan)",
-    borderBottom: "1px solid var(--teal)",
-    fontWeight: 700,
-    fontSize: "11px",
-    textTransform: "uppercase",
-  },
-}}
-
-muiTableBodyCellProps={{
-  sx: {
-    backgroundColor: "var(--navy-light)",
-    color: "var(--white)",
-    borderColor: "rgba(165, 186, 200, 0.15)",
-    fontSize: "13px",
-    verticalAlign: "middle",
-  },
-}}
-
-muiTopToolbarProps={{
-  sx: {
-    backgroundColor: "#000000",
-    color: "#ffffff",
-  },
-}}
-
-muiBottomToolbarProps={{
-  sx: {
-    backgroundColor: "#000000",
-    color: "#ffffff",
-  },
-}}
+            muiTablePaperProps={{
+              className: "employee-task-mrt-paper",
+              elevation: 0,
+              sx: {
+                backgroundColor: "var(--navy)",
+                color: "var(--white)",
+                borderRadius: "12px",
+                overflow: "hidden",
+              },
+            }}
+            muiTableHeadCellProps={{
+              sx: {
+                backgroundColor: "var(--navy)",
+                color: "var(--cyan)",
+                borderBottom: "1px solid var(--teal)",
+                fontWeight: 700,
+                fontSize: "11px",
+                textTransform: "uppercase",
+              },
+            }}
+            muiTableBodyCellProps={{
+              sx: {
+                backgroundColor: "var(--navy-light)",
+                color: "var(--white)",
+                borderColor: "rgba(165, 186, 200, 0.15)",
+                fontSize: "13px",
+                verticalAlign: "middle",
+              },
+            }}
+            muiTopToolbarProps={{
+              sx: {
+                backgroundColor: "#000000",
+                color: "#ffffff",
+              },
+            }}
+            muiBottomToolbarProps={{
+              sx: {
+                backgroundColor: "#000000",
+                color: "#ffffff",
+              },
+            }}
           />
         </div>
       )}

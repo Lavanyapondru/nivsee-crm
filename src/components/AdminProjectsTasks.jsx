@@ -5,12 +5,17 @@ import "./AdminProjectsTasks.css";
 
 const emptyProject = {
   projectName: "",
+  requirementCategory: "",
   description: "",
-  technologies: "",
+  frontendTechnology: "",
+  backendTechnology: "",
+  databaseTechnology: "",
+  technologies: [],
   duration: "",
   startDate: "",
   endDate: "",
   status: "Planning",
+  clientName: "",
 };
 
 const emptyTask = {
@@ -96,31 +101,55 @@ function AdminProjectsTasks({ initialTab = "projects" }) {
     (employee) => String(employee.id) === String(taskForm.employeeRecordId)
   );
 
-  const loadModuleData = async () => {
-    try {
-      setLoading(true);
-      setError("");
-      const [projectData, taskData, employeeData] = await Promise.all([
-        api.getAllProjects(),
-        api.getAllTasks(),
-        api.getAllEmployees(),
-      ]);
-      setProjects(Array.isArray(projectData) ? projectData : []);
-      setTasks(Array.isArray(taskData) ? taskData : []);
-      setEmployees(
-        Array.isArray(employeeData)
-          ? employeeData.filter((employee) => employee.status !== "inactive")
-          : []
-      );
-    } catch (loadError) {
-      console.error("Unable to load projects and tasks:", loadError);
-      setError(
-        "Unable to load Projects and Tasks. Check that JSON Servers on ports 5000, 5004 and 5005 are running."
-      );
-    } finally {
-      setLoading(false);
-    }
-  };
+const loadModuleData = async () => {
+  setLoading(true);
+  setError("");
+
+  // 1. Load Projects from Node.js + MySQL
+  try {
+    const projectData = await api.getAllProjects();
+
+    console.log("Projects from MySQL:", projectData);
+
+    setProjects(
+      Array.isArray(projectData) ? projectData : []
+    );
+  } catch (projectError) {
+    console.error("Projects API Error:", projectError);
+
+    setProjects([]);
+    setError(projectError.message || "Unable to load projects.");
+  }
+
+  // 2. Load Employees separately
+  try {
+    const employeeData = await api.getAllEmployees();
+
+    setEmployees(
+      Array.isArray(employeeData)
+        ? employeeData.filter(
+            (employee) => employee.status !== "inactive"
+          )
+        : []
+    );
+  } catch (employeeError) {
+    console.error("Employees API Error:", employeeError);
+    setEmployees([]);
+  }
+
+  // 3. Tasks are still using the old API for now
+  try {
+    const taskData = await api.getAllTasks();
+
+    setTasks(Array.isArray(taskData) ? taskData : []);
+  } catch (taskError) {
+    console.warn("Tasks API is not available yet:", taskError);
+    setTasks([]);
+  }
+
+  setLoading(false);
+};
+
 
   useEffect(() => {
     setActiveTab(initialTab);
@@ -224,18 +253,66 @@ const allProjectsCount = projects.length;
     setEditingProjectId(null);
     setShowProjectForm(false);
   };
+  // Handle normal project input changes
+const handleProjectChange = (event) => {
+  const { name, value } = event.target;
+
+  setProjectForm((current) => ({
+    ...current,
+    [name]: value,
+  }));
+};
+
+const handleOtherTechnologyChange = (event) => {
+  const { value, checked } = event.target;
+
+  setProjectForm((current) => {
+    const currentTechnologies = Array.isArray(current.technologies)
+      ? current.technologies
+      : [];
+
+    return {
+      ...current,
+      technologies: checked
+        ? [...currentTechnologies, value]
+        : currentTechnologies.filter((technology) => technology !== value),
+    };
+  });
+};
 
   const resetTaskForm = () => {
     setTaskForm(emptyTask);
     setEditingTaskId(null);
     setShowTaskForm(false);
   };
+const handleRequirementChange = (event) => {
+  setProjectForm((current) => ({
+    ...current,
+    requirementCategory: event.target.value,
+    frontendTechnology: "",
+    backendTechnology: "",
+    databaseTechnology: "",
+    technologies: [],
+  }));
+};
 
-  const handleProjectChange = (event) => {
-    const { name, value } = event.target;
-    setProjectForm((current) => ({ ...current, [name]: value }));
-  };
+const handleWebsiteTechnologyChange = (event) => {
+  const { name, checked } = event.target;
 
+  setProjectForm((current) => ({
+    ...current,
+    [name]: checked
+      ? event.target.value
+      : "",
+  }));
+};
+
+const handleBackendTechnologyChange = (event) => {
+  setProjectForm((current) => ({
+    ...current,
+    backendTechnology: event.target.value,
+  }));
+};
   const handleTaskChange = (event) => {
     const { name, value } = event.target;
     setTaskForm((current) => ({ ...current, [name]: value }));
@@ -255,17 +332,37 @@ const allProjectsCount = projects.length;
       return;
     }
 
-    const projectPayload = {
-      ...projectForm,
-      projectName: projectForm.projectName.trim(),
-      description: projectForm.description.trim(),
-      technologies: projectForm.technologies
-        .split(",")
-        .map((item) => item.trim())
-        .filter(Boolean),
-      projectAdmin: adminName,
-      updatedAt: new Date().toISOString(),
-    };
+    const isWebsiteDevelopment = projectForm.requirementCategory === "Website Development";
+    
+  // Collect selected technologies
+const selectedTechnologies =
+  projectForm.requirementCategory === "Website Development"
+    ? [
+        projectForm.frontendTechnology,
+        projectForm.backendTechnology,
+        projectForm.databaseTechnology,
+      ].filter(Boolean)
+    : projectForm.technologies;
+
+// Prepare project data for API
+const projectPayload = {
+  ...projectForm,
+
+  projectName: projectForm.projectName.trim(),
+  description: projectForm.description.trim(),
+
+  duration: Number(projectForm.duration),
+
+  technologies: selectedTechnologies,
+
+  projectAdmin: adminName,
+  updatedAt: new Date().toISOString(),
+};
+
+    if (!projectPayload.requirementCategory) {
+      setError("Please select a project requirement.");
+      return;
+    }
 
     try {
       setSavingProject(true);
@@ -273,12 +370,7 @@ const allProjectsCount = projects.length;
         await api.updateProject(editingProjectId, projectPayload);
         setMessage("Project updated successfully.");
       } else {
-        await api.addProject({
-          id: `P${Date.now()}`,
-          ...projectPayload,
-          createdBy: adminSession?.id || adminSession?.email || adminName,
-          createdAt: new Date().toISOString(),
-        });
+        await api.addProject(projectPayload);
         setMessage("Project created successfully.");
       }
       resetProjectForm();
@@ -291,49 +383,60 @@ const allProjectsCount = projects.length;
     }
   };
 
-  const startProjectEdit = (project) => {
-    setProjectForm({
-      projectName: project.projectName || "",
-      description: project.description || "",
-      technologies: Array.isArray(project.technologies)
-        ? project.technologies.join(", ")
-        : project.technologies || "",
-      duration: project.duration || "",
-      startDate: project.startDate || "",
-      endDate: project.endDate || "",
-      status: project.status || "Planning",
-    });
-    setEditingProjectId(project.id);
-    setShowProjectForm(true);
-    setActiveTab("projects");
-    setMessage("");
+const startProjectEdit = (project) => {
+  setProjectForm({
+    projectName: project.projectName || "",
+    requirementCategory: project.requirementCategory || "",
+    description: project.description || "",
+    frontendTechnology: project.frontendTechnology || "",
+    backendTechnology: project.backendTechnology || "",
+    databaseTechnology: project.databaseTechnology || "",
+    technologies: Array.isArray(project.technologies)
+      ? project.technologies
+      : [],
+    duration: project.duration ?? "",
+    startDate: project.startDate?.slice(0, 10) || "",
+    endDate: project.endDate?.slice(0, 10) || "",
+    status: project.status || "Planning",
+    clientName: project.clientName || "",
+  });
+
+  setEditingProjectId(project.id);
+  setShowProjectForm(true);
+  setActiveTab("projects");
+  setMessage("");
+  setError("");
+};
+const handleDeleteProject = async (project) => {
+  const linkedTasks = tasks.filter(
+    (task) => String(task.projectId) === String(project.id)
+  );
+
+  const confirmed = window.confirm(
+    linkedTasks.length
+      ? `This project has ${linkedTasks.length} linked task(s). Deleting this project will also delete its tasks. Continue?`
+      : `Delete project "${project.projectName}"?`
+  );
+
+  if (!confirmed) return;
+
+  try {
     setError("");
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  };
 
-  const handleDeleteProject = async (project) => {
-    const linkedTasks = tasks.filter(
-      (task) => String(task.projectId) === String(project.id)
-    );
+    // Delete project from MySQL.
+    // Related tasks are deleted automatically using ON DELETE CASCADE.
+    await api.deleteProject(project.id);
 
-    const confirmed = window.confirm(
-      linkedTasks.length
-        ? `This project has ${linkedTasks.length} task(s). Delete those tasks and the project?`
-        : `Delete project "${project.projectName}"?`
-    );
-    if (!confirmed) return;
+    setMessage("Project and its linked tasks deleted successfully.");
 
-    try {
-      setError("");
-      await Promise.all(linkedTasks.map((task) => api.deleteTask(task.id)));
-      await api.deleteProject(project.id);
-      setMessage("Project and its linked tasks deleted successfully.");
-      await loadModuleData();
-    } catch (deleteError) {
-      console.error("Unable to delete project:", deleteError);
-      setError("Unable to delete project. Please try again.");
-    }
-  };
+    // Reload updated project data.
+    await loadModuleData();
+
+  } catch (deleteError) {
+    console.error("Unable to delete project:", deleteError);
+    setError("Unable to delete project. Please try again.");
+  }
+};
 
   const handleTaskSubmit = async (event) => {
     event.preventDefault();
@@ -722,66 +825,297 @@ const allProjectsCount = projects.length;
           </div>
         </div>
 
-        {activeTab === "projects" && showProjectForm && (
-          <form className="admin-project-form" onSubmit={handleProjectSubmit}>
-            <div className="d-flex justify-content-between align-items-center mb-3">
-              <div>
-                <h6 className="mb-1">{editingProjectId ? "Edit Project" : "Create New Project"}</h6>
-                <p className="admin-muted small mb-0">Project details will be saved in projects.json.</p>
-              </div>
-              <button type="button" className="admin-project-close" onClick={resetProjectForm} aria-label="Close project form">
-                <i className="bi bi-x-lg" />
-              </button>
-            </div>
+      
+{activeTab === "projects" && showProjectForm && (
+  <form className="admin-project-form" onSubmit={handleProjectSubmit}>
+    <div className="d-flex justify-content-between align-items-center mb-3">
+      <div>
+        <h6 className="mb-1">
+          {editingProjectId ? "Edit Project" : "Add Project"}
+        </h6>
+    <p className="admin-muted small mb-0">
+  Task details will be saved in MySQL.
+</p>
+      </div>
 
-            <div className="row g-3">
-              <div className="col-md-6">
-                <label className="form-label">Project Name *</label>
-                <input className="form-control" name="projectName" value={projectForm.projectName} onChange={handleProjectChange} placeholder="e.g. CRM Development" required />
-              </div>
-              <div className="col-md-6">
-                <label className="form-label">Duration</label>
-                <input className="form-control" name="duration" value={projectForm.duration} onChange={handleProjectChange} placeholder="e.g. 2 Months" />
-              </div>
-              <div className="col-12">
-                <label className="form-label">Project Description</label>
-                <textarea className="form-control" name="description" rows="3" value={projectForm.description} onChange={handleProjectChange} placeholder="Describe the project..." />
-              </div>
-              <div className="col-md-6">
-                <label className="form-label">Technologies</label>
-                <input className="form-control" name="technologies" value={projectForm.technologies} onChange={handleProjectChange} placeholder="React, Node.js, MySQL (comma separated)" />
-              </div>
-              <div className="col-md-6">
-                <label className="form-label">Project Status</label>
-                <select className="form-select" name="status" value={projectForm.status} onChange={handleProjectChange}>
-                  <option>Planning</option>
-                  <option>In Progress</option>
-                  <option>Completed</option>
-                  <option>On Hold</option>
-                </select>
-              </div>
-              <div className="col-md-6">
-                <label className="form-label">Start Date</label>
-                <input type="date" className="form-control" name="startDate" value={projectForm.startDate} onChange={handleProjectChange} />
-              </div>
-              <div className="col-md-6">
-                <label className="form-label">End Date</label>
-                <input type="date" className="form-control" name="endDate" min={projectForm.startDate || undefined} value={projectForm.endDate} onChange={handleProjectChange} />
-              </div>
-              <div className="col-12">
-                <label className="form-label">Project Admin</label>
-                <input className="form-control" value={adminName} readOnly />
-              </div>
-            </div>
+      <button
+        type="button"
+        className="admin-project-close"
+        onClick={resetProjectForm}
+      >
+        <i className="bi bi-x-lg" />
+      </button>
+    </div>
 
-            <div className="d-flex flex-wrap gap-2 mt-4">
-              <button type="submit" className="btn admin-project-primary" disabled={savingProject}>
-                {savingProject ? "Saving..." : editingProjectId ? "Update Project" : "Save Project"}
-              </button>
-              <button type="button" className="btn admin-project-secondary" onClick={resetProjectForm}>Cancel</button>
+    <div className="row g-3">
+
+      {/* Project Name */}
+      <div className="col-md-6">
+        <label className="form-label">Project Name *</label>
+        <input
+          className="form-control"
+          name="projectName"
+          value={projectForm.projectName}
+          onChange={handleProjectChange}
+          placeholder="Enter project name"
+          required
+        />
+      </div>
+
+      {/* REQUIREMENT CATEGORY */}
+<div className="mb-3 col-md-6">
+  <label className="form-label">Requirement Category</label>
+
+  <select
+    name="requirementCategory"
+    className="form-select"
+    value={projectForm.requirementCategory}
+    onChange={handleRequirementChange}
+  >
+    <option value="">Select Requirement Category</option>
+    <option value="Website Development">Website Development</option>
+    <option value="Posters">Posters</option>
+    <option value="Video Editing">Video Editing</option>
+    <option value="Wireframes">Wireframes</option>
+    <option value="Digital Marketing">Digital Marketing</option>
+  </select>
+</div>
+
+{/* TECHNOLOGY SELECTION */}
+{projectForm.requirementCategory && (
+  <div className="technology-selection mt-4">
+
+    <h5 className="technology-selection-title">
+      Technology Selection
+    </h5>
+
+    {/* WEBSITE DEVELOPMENT */}
+    {projectForm.requirementCategory === "Website Development" && (
+      <div className="row g-3">
+
+        <div className="col-md-4">
+          <div className="technology-card">
+            <h6>Frontend</h6>
+            <label className="form-check">
+              <input
+                type="checkbox"
+                className="form-check-input"
+                checked={projectForm.frontendTechnology === "React"}
+                onChange={(e) =>
+                  setProjectForm((prev) => ({
+                    ...prev,
+                    frontendTechnology: e.target.checked ? "React" : "",
+                  }))
+                }
+              />
+              <span className="form-check-label">React</span>
+            </label>
+          </div>
+        </div>
+
+        <div className="col-md-4">
+          <div className="technology-card">
+            <h6>Backend</h6>
+
+            {["Node.js", "PHP", "Python"].map((tech) => (
+              <label className="form-check" key={tech}>
+                <input
+                  type="checkbox"
+                  className="form-check-input"
+                  checked={projectForm.backendTechnology === tech}
+                  onChange={(e) =>
+                    setProjectForm((prev) => ({
+                      ...prev,
+                      backendTechnology: e.target.checked ? tech : "",
+                    }))
+                  }
+                />
+                <span className="form-check-label">{tech}</span>
+              </label>
+            ))}
+          </div>
+        </div>
+
+        <div className="col-md-4">
+          <div className="technology-card">
+            <h6>Database</h6>
+            <label className="form-check">
+              <input
+                type="checkbox"
+                className="form-check-input"
+                checked={projectForm.databaseTechnology === "MySQL"}
+                onChange={(e) =>
+                  setProjectForm((prev) => ({
+                    ...prev,
+                    databaseTechnology: e.target.checked ? "MySQL" : "",
+                  }))
+                }
+              />
+              <span className="form-check-label">MySQL</span>
+            </label>
+          </div>
+        </div>
+
+      </div>
+    )}
+
+    {/* OTHER REQUIREMENT CATEGORIES */}
+    {[
+      { category: "Posters", title: "Poster Designing", technology: "Adobe Photoshop" },
+      { category: "Video Editing", title: "Video Editing", technology: "Adobe Premiere Pro" },
+      { category: "Wireframes", title: "Wireframe Designing", technology: "Figma" },
+      { category: "Digital Marketing", title: "Digital Marketing", technology: "Making Ads" },
+    ].filter((item) => item.category === projectForm.requirementCategory)
+      .map((item) => (
+        <div className="row g-3" key={item.category}>
+          <div className="col-md-4">
+            <div className="technology-card">
+              <h6>{item.title}</h6>
+
+              <label className="form-check">
+                <input
+                  type="checkbox"
+                  className="form-check-input"
+                  value={item.technology}
+                  checked={projectForm.technologies.includes(item.technology)}
+                  onChange={handleOtherTechnologyChange}
+                />
+                <span className="form-check-label">
+                  {item.technology}
+                </span>
+              </label>
             </div>
-          </form>
-        )}
+          </div>
+        </div>
+      ))}
+
+  </div>
+)}
+
+      {/* Description */}
+      <div className="col-12">
+        <label className="form-label">Description *</label>
+        <textarea
+          className="form-control"
+          name="description"
+          rows="3"
+          value={projectForm.description}
+          onChange={handleProjectChange}
+          placeholder="Enter project description"
+          required
+        />
+      </div>
+
+     
+
+      {/* Estimated Duration */}
+      <div className="col-md-3">
+        <label className="form-label">
+          Estimated Duration (Hours) *
+        </label>
+        <input
+          type="number"
+          className="form-control"
+          name="duration"
+          min="1"
+          value={projectForm.duration}
+          onChange={handleProjectChange}
+          placeholder="e.g. 120"
+          required
+        />
+      </div>
+
+      {/* Start Date */}
+      <div className="col-md-3">
+        <label className="form-label">Start Date *</label>
+        <input
+          type="date"
+          className="form-control"
+          name="startDate"
+          value={projectForm.startDate}
+          onChange={handleProjectChange}
+          required
+        />
+      </div>
+
+      {/* End Date */}
+      <div className="col-md-3">
+        <label className="form-label">End Date *</label>
+        <input
+          type="date"
+          className="form-control"
+          name="endDate"
+          min={projectForm.startDate || undefined}
+          value={projectForm.endDate}
+          onChange={handleProjectChange}
+          required
+        />
+      </div>
+
+      {/* Status */}
+      <div className="col-md-3">
+        <label className="form-label">Status *</label>
+        <select
+          className="form-select"
+          name="status"
+          value={projectForm.status}
+          onChange={handleProjectChange}
+        >
+          <option>Planning</option>
+          <option>In Progress</option>
+          <option>Completed</option>
+          <option>On Hold</option>
+        </select>
+      </div>
+
+      {/* Client */}
+      <div className="col-12">
+        <label className="form-label">Client Name</label>
+        <input
+          className="form-control"
+          name="clientName"
+          value={projectForm.clientName}
+          onChange={handleProjectChange}
+          placeholder="Enter client name"
+        />
+      </div>
+
+      {/* Project Admin */}
+      <div className="col-12">
+        <label className="form-label">Project Admin</label>
+        <input
+          className="form-control"
+          value={adminName}
+          readOnly
+        />
+      </div>
+
+    </div>
+
+    <div className="d-flex flex-wrap gap-2 mt-4">
+      <button
+        type="submit"
+        className="btn admin-project-primary"
+        disabled={savingProject}
+      >
+        {savingProject
+          ? "Saving..."
+          : editingProjectId
+            ? "Update Project"
+            : "Submit Project"}
+      </button>
+
+      <button
+        type="button"
+        className="btn admin-project-secondary"
+        onClick={resetProjectForm}
+      >
+        Cancel
+      </button>
+    </div>
+  </form>
+)}
+
 
         {activeTab === "tasks" && showTaskForm && (
           <form className="admin-project-form" onSubmit={handleTaskSubmit}>
@@ -880,17 +1214,19 @@ const allProjectsCount = projects.length;
                       <article className="admin-project-card">
                         <div className="d-flex justify-content-between align-items-start gap-2">
                           <div>
-                            <span className="admin-project-id">{project.id}</span>
-                            <h6>{project.projectName}</h6>
+                            {/* <span className="admin-project-id">{project.id}</span> */}
+                            <h3>{project.projectName}</h3>
                           </div>
                           <span className={`admin-project-status ${String(project.status || "Planning").toLowerCase().replace(/\s+/g, "-")}`}>{project.status || "Planning"}</span>
                         </div>
                         <p className="admin-muted small mb-3">{project.description || "No project description added."}</p>
                         <div className="admin-project-meta">
                           <span><i className="bi bi-person me-1" />{project.projectAdmin || "Administrator"}</span>
-                          <span><i className="bi bi-calendar3 me-1" />{project.duration || "Duration not set"}</span>
+                          <span><i className="bi bi-clock me-1" />{project.duration || 0} Hours</span>
+                          {project.clientName && <span><i className="bi bi-building me-1" />{project.clientName}</span>}
                           <span><i className="bi bi-list-task me-1" />{projectTasks.length} tasks</span>
                         </div>
+                        {project.requirementCategory && <div className="admin-project-category-label">{project.requirementCategory}</div>}
                         {Array.isArray(project.technologies) && project.technologies.length > 0 && (
                           <div className="admin-project-tags">
                             {project.technologies.map((technology) => <span key={technology}>{technology}</span>)}

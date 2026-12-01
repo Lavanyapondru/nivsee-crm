@@ -139,11 +139,121 @@ const adminAttendanceRequest = async () => {
 
     return data;
 };
+// ==========================================
+// PROJECT API HELPERS - NODE.JS + MYSQL
+// ==========================================
 
+const adminProjectRequest = async (endpoint, options = {}) => {
+  const token = localStorage.getItem("nivsee_admin_token");
+
+  if (!token) {
+    throw new Error("Admin token not found. Please login again.");
+  }
+
+  const response = await fetch(
+    `${API_URL}/api/projects${endpoint}`,
+    {
+      ...options,
+      headers: {
+        ...(options.body
+          ? { "Content-Type": "application/json" }
+          : {}),
+        ...options.headers,
+        Authorization: `Bearer ${token}`,
+      },
+    }
+  );
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(data.message || "Project request failed");
+  }
+
+  return data;
+};
+
+
+// Convert React project data into MySQL API format
+const mapProjectToBackend = (project) => ({
+  project_name: project.projectName,
+  requirement_category: project.requirementCategory || null,
+  description: project.description || "",
+  technologies: Array.isArray(project.technologies)
+    ? project.technologies.join(", ")
+    : project.technologies || "",
+  frontend_technology: project.frontendTechnology || null,
+  backend_technology: project.backendTechnology || null,
+  database_technology: project.databaseTechnology || null,
+  client_name: project.clientName || null,
+  duration: Number(project.duration) || 0,
+  start_date: project.startDate || null,
+  end_date: project.endDate || null,
+  status: project.status || "Planning",
+});
 // Protected API helper for Admin Leave Management
 
+const mapProjectFromBackend = (project) => ({
+  ...project,
 
+  id: project.id,
+  projectName: project.project_name || "",
 
+  requirementCategory: project.requirement_category || "",
+
+  description: project.description || "",
+
+  technologies: (project.technologies || "")
+    .split(",")
+    .map((item) => item.trim())
+    .filter(Boolean),
+
+  frontendTechnology: project.frontend_technology || "",
+  backendTechnology: project.backend_technology || "",
+  databaseTechnology: project.database_technology || "",
+
+  clientName: project.client_name || "",
+
+  duration: project.duration ?? 0,
+
+  startDate: project.start_date
+    ? String(project.start_date).slice(0, 10)
+    : "",
+
+  endDate: project.end_date
+    ? String(project.end_date).slice(0, 10)
+    : "",
+
+  status: project.status || "Planning",
+
+  projectAdmin: project.admin_name || "",
+});
+
+// Protected API helper for employee task requests
+const employeeTaskRequest = async (endpoint, options = {}) => {
+  const token = localStorage.getItem("nivsee_employee_token");
+
+  if (!token) {
+    throw new Error("Employee token not found. Please login again.");
+  }
+
+  const response = await fetch(`${API_URL}/api/tasks${endpoint}`, {
+    ...options,
+    headers: {
+      ...(options.body ? { "Content-Type": "application/json" } : {}),
+      ...options.headers,
+      Authorization: `Bearer ${token}`,
+    },
+  });
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(data.message || "Employee task request failed");
+  }
+
+  return data;
+};
 export const api = {
 
 // Admin login using Node.js + MySQL + JWT
@@ -638,141 +748,172 @@ updateLeave: async (leaveId, updates) => {
   );
 },
 
-  // ==============================
-  // PROJECTS API
-  // ==============================
+
+
+ 
+  // ==========================================
+  // PROJECTS API - NODE.JS + MYSQL + JWT
+  // ==========================================
 
   getAllProjects: async () => {
-    const response = await fetch(`${PROJECT_API}/projects`);
+    const data = await adminProjectRequest("");
 
-    if (!response.ok) {
-      throw new Error("Unable to fetch projects");
-    }
-
-    return response.json();
+    return (data.projects || []).map(mapProjectFromBackend);
   },
 
   addProject: async (project) => {
-    const response = await fetch(`${PROJECT_API}/projects`, {
+    const data = await adminProjectRequest("", {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(project),
+      body: JSON.stringify(mapProjectToBackend(project)),
     });
 
-    if (!response.ok) {
-      throw new Error("Unable to add project");
-    }
-
-    return response.json();
+    return data.project
+      ? mapProjectFromBackend(data.project)
+      : data;
   },
 
   updateProject: async (projectId, updates) => {
-    const response = await fetch(
-      `${PROJECT_API}/projects/${encodeURIComponent(projectId)}`,
+    const data = await adminProjectRequest(
+      `/${encodeURIComponent(projectId)}`,
       {
-        method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(updates),
+        method: "PUT",
+        body: JSON.stringify(mapProjectToBackend(updates)),
       }
     );
 
-    if (!response.ok) {
-      throw new Error("Unable to update project");
-    }
-
-    return response.json();
+    return data.project
+      ? mapProjectFromBackend(data.project)
+      : data;
   },
 
   deleteProject: async (projectId) => {
-    const response = await fetch(
-      `${PROJECT_API}/projects/${encodeURIComponent(projectId)}`,
-      { method: "DELETE" }
+    return await adminProjectRequest(
+      `/${encodeURIComponent(projectId)}`,
+      {
+        method: "DELETE",
+      }
     );
-
-    if (!response.ok) {
-      throw new Error("Unable to delete project");
-    }
-
-    return true;
   },
 
-  // ==============================
-  // TASKS API
-  // ==============================
 
+  // ==========================================
+  // TASKS API - NODE.JS + MYSQL + JWT
+  // ==========================================
+
+  // Get all tasks (Admin)
   getAllTasks: async () => {
-    const response = await fetch(`${TASK_API}/tasks`);
-
-    if (!response.ok) {
-      throw new Error("Unable to fetch tasks");
-    }
-
-    return response.json();
+    const data = await adminTaskRequest("");
+    return data.tasks || [];
   },
 
-  getEmployeeTasks: async (employeeRecordId) => {
-  const response = await fetch(
-    `${TASK_API}/tasks?employeeRecordId=${encodeURIComponent(employeeRecordId)}`
-  );
+  // Create and assign task (Admin)
+// Create and assign task (Admin)
+addTask: async (task) => {
+  const data = await adminTaskRequest("", {
+    method: "POST",
+    body: JSON.stringify({
+      project_id: task.projectId,
+      employee_id: task.employeeRecordId,
+      task_name: task.taskName,
+      description: task.description || "",
+      deadline: task.deadline || null,
+    }),
+  });
 
-  if (!response.ok) {
-    throw new Error("Unable to fetch employee tasks");
-  }
-
-  return response.json();
+  return data.task || data;
 },
 
-  addTask: async (task) => {
-    const response = await fetch(`${TASK_API}/tasks`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(task),
-    });
-
-    if (!response.ok) {
-      throw new Error("Unable to add task");
-    }
-
-    return response.json();
-  },
-
+  // Update task (Admin)
   updateTask: async (taskId, updates) => {
-  const response = await fetch(
-    `${TASK_API}/tasks/${encodeURIComponent(taskId)}`,
-    {
-      method: "PATCH",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(updates),
-    }
-  );
-
-  if (!response.ok) {
-    throw new Error("Unable to update task");
-  }
-
-  return response.json();
-},
-
-  deleteTask: async (taskId) => {
-    const response = await fetch(
-      `${TASK_API}/tasks/${encodeURIComponent(taskId)}`,
-      { method: "DELETE" }
+    const data = await adminTaskRequest(
+      `/${encodeURIComponent(taskId)}`,
+      {
+        method: "PUT",
+        body: JSON.stringify({
+          project_id: updates.project_id ?? updates.projectId,
+          employee_id: updates.employee_id ?? updates.employeeId,
+          task_name: updates.task_name ?? updates.taskName,
+          description: updates.description || "",
+          deadline: updates.deadline ?? updates.dueDate ?? null,
+        }),
+      }
     );
 
-    if (!response.ok) {
-      throw new Error("Unable to delete task");
-    }
-
-    return true;
+    return data.task || data;
   },
 
+  // Delete task (Admin)
+  deleteTask: async (taskId) => {
+    return adminTaskRequest(
+      `/${encodeURIComponent(taskId)}`,
+      { method: "DELETE" }
+    );
+  },
+  // Get tasks assigned to the logged-in employee
+getEmployeeTasks: async () => {
+  const data = await employeeTaskRequest("/my");
+  return data.tasks || [];
+},
+
+// Start a task
+startMyTask: async (taskId) => {
+  return await employeeTaskRequest(
+    `/${encodeURIComponent(taskId)}/start`,
+    { method: "POST" }
+  );
+},
+
+// Pause a task
+pauseMyTask: async (taskId) => {
+  return await employeeTaskRequest(
+    `/${encodeURIComponent(taskId)}/pause`,
+    { method: "POST" }
+  );
+},
+
+// Submit completed task and employee work update
+submitMyTask: async (taskId, employeeMessage) => {
+  return await employeeTaskRequest(
+    `/${encodeURIComponent(taskId)}/submit`,
+    {
+      method: "POST",
+      body: JSON.stringify({ employeeMessage }),
+    }
+  );
+},
 
 };
+
+
+// ==========================================
+// TASKS API HELPER - NODE.JS + MYSQL + JWT
+// Keep this helper OUTSIDE the api object.
+// ==========================================
+
+const adminTaskRequest = async (endpoint, options = {}) => {
+  const token = localStorage.getItem("nivsee_admin_token");
+
+  if (!token) {
+    throw new Error("Admin token not found. Please login again.");
+  }
+
+  const response = await fetch(`${API_URL}/api/tasks${endpoint}`, {
+    ...options,
+    headers: {
+      ...(options.body
+        ? { "Content-Type": "application/json" }
+        : {}),
+      ...options.headers,
+      Authorization: `Bearer ${token}`,
+    },
+  });
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(data.message || "Task request failed");
+  }
+
+  return data;
+};
+
