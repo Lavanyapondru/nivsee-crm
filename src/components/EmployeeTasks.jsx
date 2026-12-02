@@ -19,7 +19,25 @@ const mapTask = (task) => ({
   employeeMessage:
     task.employee_message || task.employeeMessage || "",
 });
+// Returns a YYYY-MM-DD date key without changing the date
+const getTaskDateKey = (value) => {
+  if (!value) return "";
 
+  if (typeof value === "string") {
+    const match = value.match(/^(\d{4}-\d{2}-\d{2})/);
+    if (match) return match[1];
+  }
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) return "";
+
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+
+  return `${year}-${month}-${day}`;
+};
 const EmployeeTasks = () => {
   const [tasks, setTasks] = useState([]);
   const [drafts, setDrafts] = useState({});
@@ -27,6 +45,11 @@ const EmployeeTasks = () => {
   const [error, setError] = useState("");
   const [savingTaskId, setSavingTaskId] = useState(null);
   const [successMessage, setSuccessMessage] = useState("");
+  // Previous task history date filters
+const [historyFrom, setHistoryFrom] = useState("");
+const [historyTo, setHistoryTo] = useState("");
+  // Task completion screenshots
+const [screenshots, setScreenshots] = useState({});
 
   const loadTasks = async () => {
     try {
@@ -57,6 +80,31 @@ const EmployeeTasks = () => {
   useEffect(() => {
     loadTasks();
   }, []);
+  
+  // Today's date
+const todayDateKey = getTaskDateKey(new Date());
+
+// Tasks assigned today
+const todayTasks = tasks.filter(
+  (task) => getTaskDateKey(task.assignedAt) === todayDateKey
+);
+
+// Tasks assigned before today
+const previousTasks = tasks.filter((task) => {
+  const taskDate = getTaskDateKey(task.assignedAt);
+
+  return taskDate && taskDate < todayDateKey;
+});
+
+// Apply date range to previous task history
+const filteredPreviousTasks = previousTasks.filter((task) => {
+  const taskDate = getTaskDateKey(task.assignedAt);
+
+  if (historyFrom && taskDate < historyFrom) return false;
+  if (historyTo && taskDate > historyTo) return false;
+
+  return true;
+});
 
   const handleMessageChange = (taskId, value) => {
     setDrafts((previous) => ({
@@ -67,6 +115,48 @@ const EmployeeTasks = () => {
       },
     }));
   };
+ 
+  // Handle screenshot selection for each task
+const handleScreenshotChange = (taskId, files) => {
+  const selectedFiles = Array.from(files || []);
+
+  if (selectedFiles.length > 5) {
+    setError("You can upload a maximum of 5 screenshots.");
+    return;
+  }
+
+  const allowedTypes = [
+    "image/jpeg",
+    "image/png",
+    "image/webp",
+  ];
+
+  const invalidFile = selectedFiles.find(
+    (file) => !allowedTypes.includes(file.type)
+  );
+
+  if (invalidFile) {
+    setError("Only JPG, PNG and WebP screenshots are allowed.");
+    return;
+  }
+
+  const oversizedFile = selectedFiles.find(
+    (file) => file.size > 5 * 1024 * 1024
+  );
+
+  if (oversizedFile) {
+    setError("Each screenshot must be 5 MB or smaller.");
+    return;
+  }
+
+  setError("");
+
+  setScreenshots((previous) => ({
+    ...previous,
+    [taskId]: selectedFiles,
+  }));
+};
+
 
   const updateTaskInTable = (updatedTask) => {
     const mappedTask = mapTask(updatedTask);
@@ -93,15 +183,37 @@ const EmployeeTasks = () => {
       } else if (action === "pause") {
         response = await api.pauseMyTask(task.id);
       } else if (action === "submit") {
-        const message = drafts[task.id]?.message?.trim();
+  const message = drafts[task.id]?.message?.trim() || "";
 
-        if (!message) {
-          setError("Please enter your work update before submitting.");
-          return;
-        }
+  // 1. Validate the work update
+  if (!message) {
+    setError("Please enter your work update before submitting.");
+    return;
+  }
 
-        response = await api.submitMyTask(task.id, message);
-      }
+  // 2. Get selected screenshots for this task
+  const selectedScreenshots = screenshots[task.id] || [];
+
+  // 3. Enforce mandatory screenshot upload
+  if (selectedScreenshots.length === 0) {
+    setError("Please upload at least one task screenshot before submitting.");
+    return;
+  }
+
+  // 4. Create FormData
+  const formData = new FormData();
+
+  // Append employee work description
+  formData.append("employeeMessage", message);
+
+  // Append every selected screenshot
+  selectedScreenshots.forEach((file) => {
+    formData.append("screenshots", file);
+  });
+
+  // 5. Send FormData to the backend
+  await api.submitMyTask(task.id, formData);
+}
 
       const updatedTask =
         response?.task || response?.data || response;
@@ -186,28 +298,69 @@ const EmployeeTasks = () => {
         );
       },
     },
-    {
-      id: "employeeMessage",
-      header: "Work Update",
-      size: 260,
-      Cell: ({ row }) => {
-        const task = row.original;
-        const isCompleted = task.status === "Completed";
+   {
+  id: "employeeMessage",
+  header: "Work Update",
+  size: 280,
 
-        return (
-          <textarea
-            className="employee-task-message"
-            rows="3"
-            placeholder="Describe your work progress..."
-            value={drafts[task.id]?.message || ""}
+  Cell: ({ row }) => {
+    const task = row.original;
+    const isCompleted = task.status === "Completed";
+
+    return (
+      <div className="employee-task-work-update">
+
+        {/* Employee work description */}
+        <textarea
+          className="employee-task-message"
+          rows="3"
+          placeholder="Describe your work progress..."
+          value={drafts[task.id]?.message || ""}
+          disabled={isCompleted}
+          onChange={(e) =>
+            handleMessageChange(task.id, e.target.value)
+          }
+        />
+
+        {/* Task screenshot upload */}
+        <div className="employee-task-screenshot-upload">
+
+          <label htmlFor={`screenshots-${task.id}`}>
+            Upload Task Screenshots *
+          </label>
+
+          <input
+            id={`screenshots-${task.id}`}
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            multiple
             disabled={isCompleted}
             onChange={(e) =>
-              handleMessageChange(task.id, e.target.value)
+              handleScreenshotChange(task.id, e.target.files)
             }
           />
-        );
-      },
-    },
+
+          <small>
+            Required: At least 1 screenshot. Maximum 5 images, 5 MB each.
+          </small>
+
+          {/* Selected screenshot names */}
+          {screenshots[task.id]?.length > 0 && (
+            <div className="employee-task-selected-files">
+              {screenshots[task.id].map((file, index) => (
+                <p key={`${file.name}-${index}`}>
+                  <span>📷</span> {file.name}
+                </p>
+              ))}
+            </div>
+          )}
+
+        </div>
+
+      </div>
+    );
+  },
+},
     {
       id: "action",
       header: "Action",
@@ -222,7 +375,13 @@ const EmployeeTasks = () => {
         if (status === "Completed") {
           return <span>Submitted</span>;
         }
-
+// Previous task history is read-only.
+// Remove editable Work Update and Action columns.
+const historyColumns = columns.filter(
+  (column) =>
+    column.id !== "employeeMessage" &&
+    column.id !== "action"
+);
         return (
           <div className="employee-task-actions">
             {status === "Pending" && (
@@ -302,13 +461,38 @@ const EmployeeTasks = () => {
         </div>
       )}
 
-      {tasks.length === 0 ? (
-        <p>No tasks have been assigned to you yet.</p>
+     {tasks.length === 0 ? (
+  <p>No tasks have been assigned to you yet.</p>
+) : (
+  <div className="employee-tasks-history-section">
+
+    {/* =================================
+        TODAY'S TASKS
+    ================================== */}
+
+    <div className="employee-mtr-card">
+
+      <div className="employee-mtr-heading">
+        <div>
+          <h3>Today's Tasks</h3>
+          <p>Tasks assigned today</p>
+        </div>
+
+        <span className="employee-mtr-count">
+          {todayTasks.length} Records
+        </span>
+      </div>
+
+      {todayTasks.length === 0 ? (
+        <p className="task-empty">
+          No tasks were assigned today.
+        </p>
       ) : (
         <div className="employee-mrt-wrapper">
+
           <MaterialReactTable
             columns={columns}
-            data={tasks}
+            data={todayTasks}
             getRowId={(row) => String(row.id)}
             enableSorting
             enableColumnFilters
@@ -326,47 +510,114 @@ const EmployeeTasks = () => {
             muiTablePaperProps={{
               className: "employee-task-mrt-paper",
               elevation: 0,
-              sx: {
-                backgroundColor: "var(--navy)",
-                color: "var(--white)",
-                borderRadius: "12px",
-                overflow: "hidden",
-              },
-            }}
-            muiTableHeadCellProps={{
-              sx: {
-                backgroundColor: "var(--navy)",
-                color: "var(--cyan)",
-                borderBottom: "1px solid var(--teal)",
-                fontWeight: 700,
-                fontSize: "11px",
-                textTransform: "uppercase",
-              },
-            }}
-            muiTableBodyCellProps={{
-              sx: {
-                backgroundColor: "var(--navy-light)",
-                color: "var(--white)",
-                borderColor: "rgba(165, 186, 200, 0.15)",
-                fontSize: "13px",
-                verticalAlign: "middle",
-              },
-            }}
-            muiTopToolbarProps={{
-              sx: {
-                backgroundColor: "#000000",
-                color: "#ffffff",
-              },
-            }}
-            muiBottomToolbarProps={{
-              sx: {
-                backgroundColor: "#000000",
-                color: "#ffffff",
-              },
             }}
           />
+
         </div>
       )}
+
+    </div>
+
+
+    {/* =================================
+        PREVIOUS TASK HISTORY
+    ================================== */}
+
+    <div className="employee-mtr-card">
+
+      <div className="employee-mtr-heading employee-task-history-heading">
+
+        <div>
+          <h3>Previous Tasks History</h3>
+          <p>View your previously assigned tasks</p>
+        </div>
+
+        <span className="employee-mtr-count">
+          {filteredPreviousTasks.length} Records
+        </span>
+
+      </div>
+
+
+      {/* DATE FILTER */}
+
+      <div className="employee-task-history-filters">
+
+        <div className="employee-task-date-field">
+          <label>From</label>
+
+          <input
+            type="date"
+            value={historyFrom}
+            max={historyTo || todayDateKey}
+            onChange={(e) => setHistoryFrom(e.target.value)}
+          />
+        </div>
+
+        <div className="employee-task-date-field">
+          <label>To</label>
+
+          <input
+            type="date"
+            value={historyTo}
+            min={historyFrom || undefined}
+            max={todayDateKey}
+            onChange={(e) => setHistoryTo(e.target.value)}
+          />
+        </div>
+
+        <button
+          type="button"
+          className="employee-task-date-clear"
+          onClick={() => {
+            setHistoryFrom("");
+            setHistoryTo("");
+          }}
+        >
+          Clear
+        </button>
+
+      </div>
+
+
+      {previousTasks.length === 0 ? (
+        <p className="task-empty">
+          No previous task history available.
+        </p>
+      ) : filteredPreviousTasks.length === 0 ? (
+        <p className="task-empty">
+          No tasks found for the selected date range.
+        </p>
+      ) : (
+
+        <div className="employee-mrt-wrapper">
+
+       <MaterialReactTable
+    columns={historyColumns}
+    data={filteredPreviousTasks}
+    getRowId={(row) => String(row.id)}
+
+    muiTablePaperProps={{
+        className: "employee-task-history-mrt",
+        elevation: 0,
+    }}
+
+    enableSorting
+    enableColumnFilters
+    enableGlobalFilter
+    enablePagination
+    enableDensityToggle={false}
+    enableFullScreenToggle={false}
+/>
+
+        </div>
+
+      )}
+
+    </div>
+
+  </div>
+)}
     </div>
   );
 };

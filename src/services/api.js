@@ -240,7 +240,11 @@ const employeeTaskRequest = async (endpoint, options = {}) => {
   const response = await fetch(`${API_URL}/api/tasks${endpoint}`, {
     ...options,
     headers: {
-      ...(options.body ? { "Content-Type": "application/json" } : {}),
+// Set JSON content type only for normal JSON requests.
+// FormData must set its own multipart boundary.
+...(options.body && !(options.body instanceof FormData)
+  ? { "Content-Type": "application/json" }
+  : {}),
       ...options.headers,
       Authorization: `Bearer ${token}`,
     },
@@ -254,6 +258,37 @@ const employeeTaskRequest = async (endpoint, options = {}) => {
 
   return data;
 };
+
+const mapTaskFromBackend = (task) => ({
+  ...task,
+  id: task.id,
+
+  taskName: task.task_name || task.taskName || "",
+  projectId: task.project_id ?? task.projectId,
+  projectName: task.projectName || task.project_name || "",
+
+  employeeRecordId: task.employee_id ?? task.employeeRecordId,
+  employeeId: task.employeeCode || task.employee_code || task.employeeId || "",
+  employeeName: task.employeeName || task.employee_name || "",
+
+  assignedAt: task.assigned_at || task.assignedAt || null,
+  deadline: task.deadline || null,
+
+  employeeMessage:
+    task.employee_message || task.employeeMessage || "",
+
+  employeeSubmittedAt:
+    task.employee_submitted_at || task.employeeSubmittedAt || null,
+
+  estimatedHours:
+    task.estimated_hours ?? task.estimatedHours ?? null,
+
+  totalTimeSeconds:
+    task.total_time_seconds ?? task.time_spent_seconds ?? 0,
+
+  status: task.status || "Pending",
+}); 
+
 export const api = {
 
 // Admin login using Node.js + MySQL + JWT
@@ -801,10 +836,55 @@ updateLeave: async (leaveId, updates) => {
   // ==========================================
 
   // Get all tasks (Admin)
-  getAllTasks: async () => {
-    const data = await adminTaskRequest("");
-    return data.tasks || [];
-  },
+getAllTasks: async () => {
+  const data = await adminTaskRequest("");
+  return (data.tasks || []).map(mapTaskFromBackend);
+},
+
+
+// Get tasks for a selected employee (Admin)
+getAdminEmployeeTasks: async (employeeId) => {
+  const data = await adminTaskRequest(
+    `/employee/${encodeURIComponent(employeeId)}`
+  );
+
+  return (data.tasks || []).map(mapTaskFromBackend);
+},
+
+// Get screenshots attached to a task (Admin)
+getAdminTaskAttachments: async (taskId) => {
+  const data = await adminTaskRequest(
+    `/${encodeURIComponent(taskId)}/attachments`
+  );
+
+  return data.attachments || [];
+},
+
+// View a task screenshot (Admin)
+viewAdminTaskAttachment: async (attachmentId) => {
+  const token = localStorage.getItem("nivsee_admin_token");
+
+  if (!token) {
+    throw new Error("Admin token not found. Please login again.");
+  }
+
+  const response = await fetch(
+    `${API_URL}/api/tasks/attachments/${encodeURIComponent(attachmentId)}/view`,
+    {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    }
+  );
+
+  if (!response.ok) {
+    const data = await response.json().catch(() => ({}));
+    throw new Error(data.message || "Unable to load task screenshot.");
+  }
+
+  return await response.blob();
+},
+
 
   // Create and assign task (Admin)
 // Create and assign task (Admin)
@@ -817,30 +897,34 @@ addTask: async (task) => {
       task_name: task.taskName,
       description: task.description || "",
       deadline: task.deadline || null,
+      estimated_hours: Number(task.estimatedHours),
     }),
   });
 
   return data.task || data;
 },
 
-  // Update task (Admin)
-  updateTask: async (taskId, updates) => {
-    const data = await adminTaskRequest(
-      `/${encodeURIComponent(taskId)}`,
-      {
-        method: "PUT",
-        body: JSON.stringify({
-          project_id: updates.project_id ?? updates.projectId,
-          employee_id: updates.employee_id ?? updates.employeeId,
-          task_name: updates.task_name ?? updates.taskName,
-          description: updates.description || "",
-          deadline: updates.deadline ?? updates.dueDate ?? null,
-        }),
-      }
-    );
+// Update task (Admin)
+updateTask: async (taskId, updates) => {
+  const data = await adminTaskRequest(
+    `/${encodeURIComponent(taskId)}`,
+    {
+      method: "PUT",
+      body: JSON.stringify({
+        project_id: updates.project_id ?? updates.projectId,
+        employee_id: updates.employee_id ?? updates.employeeRecordId ?? updates.employeeId,
+        task_name: updates.task_name ?? updates.taskName,
+        description: updates.description || "",
+        deadline: updates.deadline ?? updates.dueDate ?? null,
+        estimated_hours: Number(
+          updates.estimatedHours ?? updates.estimated_hours
+        ),
+      }),
+    }
+  );
 
-    return data.task || data;
-  },
+  return data.task || data;
+},
 
   // Delete task (Admin)
   deleteTask: async (taskId) => {
@@ -852,7 +936,7 @@ addTask: async (task) => {
   // Get tasks assigned to the logged-in employee
 getEmployeeTasks: async () => {
   const data = await employeeTaskRequest("/my");
-  return data.tasks || [];
+  return (data.tasks || []).map(mapTaskFromBackend);
 },
 
 // Start a task
@@ -871,13 +955,13 @@ pauseMyTask: async (taskId) => {
   );
 },
 
-// Submit completed task and employee work update
-submitMyTask: async (taskId, employeeMessage) => {
+// Submit completed task, work update and screenshots
+submitMyTask: async (taskId, formData) => {
   return await employeeTaskRequest(
     `/${encodeURIComponent(taskId)}/submit`,
     {
       method: "POST",
-      body: JSON.stringify({ employeeMessage }),
+      body: formData,
     }
   );
 },

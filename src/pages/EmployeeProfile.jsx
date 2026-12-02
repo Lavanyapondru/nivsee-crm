@@ -9,7 +9,7 @@ const tabs = [
     { name: "Attendance", icon: "bi-calendar-check" },
     { name: "Tasks", icon: "bi-check2-square" },
     { name: "Leaves", icon: "bi-calendar2-minus" },
-    { name: "Projects", icon: "bi-kanban" },
+    { name: "Reports", icon: "bi-kanban" },
     { name: "Documents", icon: "bi-folder2-open" }
 ];
 
@@ -36,7 +36,29 @@ const getInputDate = (value) => {
 
     return `${year}-${month}-${day}`;
 };
+const matchesDateRange = (value, fromDate, toDate) => {
+    const recordDate = getInputDate(value);
 
+    if (!recordDate) return false;
+    if (fromDate && recordDate < fromDate) return false;
+    if (toDate && recordDate > toDate) return false;
+
+    return true;
+};
+
+// A leave is included when its leave period overlaps
+// the selected From Date and To Date.
+const matchesLeaveDateRange = (leave, fromDate, toDate) => {
+    const leaveFrom = getInputDate(leave.from_date);
+    const leaveTo = getInputDate(leave.to_date) || leaveFrom;
+
+    if (!leaveFrom || !leaveTo) return false;
+
+    if (fromDate && leaveTo < fromDate) return false;
+    if (toDate && leaveFrom > toDate) return false;
+
+    return true;
+};
 // ============================================
 // ATTENDANCE HELPER FUNCTIONS
 // ============================================
@@ -130,6 +152,10 @@ const [activeTab, setActiveTab] = useState(() => {
 const [employeeLeaves, setEmployeeLeaves] = useState([]);
 const [leavesLoading, setLeavesLoading] = useState(false);
 const [leavesError, setLeavesError] = useState("");
+    // Employee task history
+const [employeeTasks, setEmployeeTasks] = useState([]);
+const [tasksLoading, setTasksLoading] = useState(false);
+const [tasksError, setTasksError] = useState("");
 
     // Edit mode
     const [isEditMode, setIsEditMode] = useState(false);
@@ -140,6 +166,32 @@ const [leavesError, setLeavesError] = useState("");
     const [attendanceRecords, setAttendanceRecords] = useState([]);
     const [attendanceLoading, setAttendanceLoading] = useState(false);
     const [attendanceError, setAttendanceError] = useState("");
+
+// Task screenshot and attachment states
+const [taskAttachments, setTaskAttachments] = useState({});
+const [attachmentsLoading, setAttachmentsLoading] = useState(false);
+
+// Screenshot gallery
+const [screenshotPreview, setScreenshotPreview] = useState("");
+const [screenshotAttachments, setScreenshotAttachments] = useState([]);
+const [screenshotIndex, setScreenshotIndex] = useState(0);
+const [screenshotZoom, setScreenshotZoom] = useState(1);
+const [attachmentTaskLoading, setAttachmentTaskLoading] = useState({});
+const [screenshotLoadingId, setScreenshotLoadingId] = useState(null);
+const [screenshotError, setScreenshotError] = useState("");
+
+// Attendance history date filters
+const [attendanceFrom, setAttendanceFrom] = useState("");
+const [attendanceTo, setAttendanceTo] = useState("");
+
+// Task history date filters
+const [historyFrom, setHistoryFrom] = useState("");
+const [historyTo, setHistoryTo] = useState("");
+
+// Leave history date filters
+const [leaveFrom, setLeaveFrom] = useState("");
+const [leaveTo, setLeaveTo] = useState("");
+
 
     // Editable employee form
     const [form, setForm] = useState({
@@ -169,7 +221,20 @@ const [leavesError, setLeavesError] = useState("");
     const previousAttendance = attendanceRecords.filter(
         (record) => record.date < todayDate
     );
+// Filter previous attendance history
+const filteredPreviousAttendance = previousAttendance.filter((record) =>
+    matchesDateRange(record.date, attendanceFrom, attendanceTo)
+);
 
+// Filter task history using Assigned Date
+const filteredEmployeeTasks = employeeTasks.filter((task) =>
+    matchesDateRange(task.assigned_at, historyFrom, historyTo)
+);
+
+// Filter leaves based on the leave period
+const filteredEmployeeLeaves = employeeLeaves.filter((leave) =>
+    matchesLeaveDateRange(leave, leaveFrom, leaveTo)
+);
     // Today's attendance MRT columns
     const todayAttendanceColumns = [
         {
@@ -236,6 +301,93 @@ const [leavesError, setLeavesError] = useState("");
         },
     ];
 
+    // Employee task history MRT columns
+const employeeTaskColumns = [
+    {
+        accessorKey: "task_name",
+        header: "Task Name",
+        size: 180,
+    },
+    {
+        accessorKey: "projectName",
+        header: "Project",
+        Cell: ({ cell }) => cell.getValue() || "--",
+    },
+    {
+        accessorFn: (row) => formatDate(row.assigned_at),
+        id: "assignedAt",
+        header: "Assigned Date",
+    },
+    {
+        accessorFn: (row) => formatDate(row.deadline),
+        id: "deadline",
+        header: "Deadline",
+    },
+    {
+        accessorKey: "employee_message",
+        header: "Employee Update",
+        size: 250,
+        Cell: ({ cell }) => cell.getValue() || "--",
+    },
+    {
+        accessorKey: "time_spent_seconds",
+        header: "Actual Time",
+        Cell: ({ cell, row }) => {
+            const seconds = Number(
+                cell.getValue() ?? row.original.total_time_seconds ?? 0
+            );
+
+            if (!seconds) return "--";
+
+            const hours = Math.floor(seconds / 3600);
+            const minutes = Math.floor((seconds % 3600) / 60);
+
+            return `${hours}h ${minutes}m`;
+        },
+    },
+    {
+        id: "screenshots",
+        header: "Screenshots",
+        enableSorting: false,
+        Cell: ({ row }) => {
+            const taskId = row.original.id;
+            const attachments = taskAttachments[taskId];
+            const isLoading = attachmentTaskLoading[taskId];
+            return (
+                <button
+                    type="button"
+                    className="employee-task-screenshot-trigger"
+                    disabled={isLoading}
+                    onClick={() => handleLoadTaskAttachments(taskId)}
+                >
+                    {isLoading ? "Loading..." : attachments
+                        ? attachments.length
+                            ? `View ${attachments.length} screenshot${attachments.length === 1 ? "" : "s"}`
+                            : "No screenshots"
+                        : "Load screenshots"}
+                </button>
+            );
+        },
+    },
+    {
+        accessorKey: "status",
+        header: "Status",
+        Cell: ({ cell }) => {
+            const status = cell.getValue() || "Pending";
+
+            return (
+                <span
+                    className={`attendance-status ${status
+                        .toLowerCase()
+                        .replace(/\s+/g, "-")}`}
+                >
+                    {status}
+                </span>
+            );
+        },
+    },
+];
+
     // Load employee profile
     const loadEmployee = async () => {
         try {
@@ -292,6 +444,31 @@ const [leavesError, setLeavesError] = useState("");
             isCurrent = false;
         };
     }, [activeTab, id]);
+
+    // Fetch employee task history when the Tasks tab is opened.
+// Screenshot metadata is fetched only when the admin opens a task gallery.
+useEffect(() => {
+    if (activeTab !== "Tasks" || !id) return;
+    let isCurrent = true;
+    const fetchEmployeeTasks = async () => {
+        try {
+            setTasksLoading(true);
+            setTasksError("");
+            const records = await api.getAdminEmployeeTasks(id);
+            if (isCurrent) {
+                setEmployeeTasks(Array.isArray(records) ? records : []);
+                setTaskAttachments({});
+            }
+        } catch (error) {
+            console.error("Employee Task History Error:", error);
+            if (isCurrent) setTasksError(error.message || "Unable to load employee tasks.");
+        } finally {
+            if (isCurrent) setTasksLoading(false);
+        }
+    };
+    fetchEmployeeTasks();
+    return () => { isCurrent = false; };
+}, [activeTab, id]);
 
     useEffect(() => {
         loadEmployee();
@@ -489,6 +666,72 @@ useEffect(() => {
             setSaving(false);
         }
     };
+
+    // Load screenshot metadata on demand for the selected task.
+const handleLoadTaskAttachments = async (taskId) => {
+    if (Object.prototype.hasOwnProperty.call(taskAttachments, taskId)) {
+        const cached = taskAttachments[taskId] || [];
+        if (cached.length) openTaskScreenshotGallery(cached, 0);
+        return;
+    }
+    try {
+        setAttachmentTaskLoading((prev) => ({ ...prev, [taskId]: true }));
+        setScreenshotError("");
+        const attachments = await api.getAdminTaskAttachments(taskId);
+        setTaskAttachments((prev) => ({ ...prev, [taskId]: attachments || [] }));
+        if (attachments?.length) openTaskScreenshotGallery(attachments, 0);
+    } catch (error) {
+        console.error("Task attachment metadata error:", error);
+        setScreenshotError(error.message || "Unable to load task screenshots.");
+    } finally {
+        setAttachmentTaskLoading((prev) => ({ ...prev, [taskId]: false }));
+    }
+};
+
+const openTaskScreenshotGallery = async (attachments, index = 0) => {
+    setScreenshotAttachments(attachments || []);
+    setScreenshotIndex(index);
+    setScreenshotZoom(1);
+    await handleViewTaskScreenshot(attachments[index]);
+};
+
+const handleViewTaskScreenshot = async (attachment) => {
+    if (!attachment) return;
+    try {
+        setScreenshotError("");
+        setScreenshotLoadingId(attachment.id);
+        const blob = await api.viewAdminTaskAttachment(attachment.id);
+        const url = URL.createObjectURL(blob);
+        setScreenshotPreview((previous) => {
+            if (previous) URL.revokeObjectURL(previous);
+            return url;
+        });
+    } catch (error) {
+        console.error("Task Screenshot Error:", error);
+        setScreenshotError(error.message || "Unable to open this screenshot.");
+    } finally {
+        setScreenshotLoadingId(null);
+    }
+};
+
+const navigateScreenshot = async (direction) => {
+    const nextIndex = screenshotIndex + direction;
+    if (nextIndex < 0 || nextIndex >= screenshotAttachments.length) return;
+    setScreenshotIndex(nextIndex);
+    setScreenshotZoom(1);
+    await handleViewTaskScreenshot(screenshotAttachments[nextIndex]);
+};
+
+const closeScreenshotPreview = () => {
+    setScreenshotPreview((current) => {
+        if (current) URL.revokeObjectURL(current);
+        return "";
+    });
+    setScreenshotAttachments([]);
+    setScreenshotIndex(0);
+    setScreenshotZoom(1);
+    setScreenshotError("");
+};
 
     const formatDate = (value) => {
         if (!value) return "Not provided";
@@ -1045,25 +1288,37 @@ useEffect(() => {
 
         <div className="attendance-table-container">
 
-            <div className="attendance-section-heading">
-                <div>
-                    <h5>Previous Attendance History</h5>
-                    {/* <p>Complete attendance records of this employee</p> */}
-                </div>
+    <div className="attendance-section-heading attendance-heading-row">
 
-                {/* <span className="attendance-record-count">
-                    {previousAttendance.length} Record(s)
-                </span> */}
-            </div>
+    <div>
+        <h5>Previous Attendance History</h5>
+        {/* <p>Complete attendance records of this employee</p> */}
+    </div>
+
+    <HistoryDateFilter
+        fromDate={attendanceFrom}
+        toDate={attendanceTo}
+        onFromChange={setAttendanceFrom}
+        onToChange={setAttendanceTo}
+        onClear={() => {
+            setAttendanceFrom("");
+            setAttendanceTo("");
+        }}
+    />
+
+</div>
 
             {attendanceLoading ? (
+                
                 <p className="attendance-message">
                     Loading attendance history...
                 </p>
+                
             ) : (
+                
                 <MaterialReactTable
                     columns={historyAttendanceColumns}
-                    data={previousAttendance}
+                    data={filteredPreviousAttendance}
 
                     enableColumnActions={false}
                     enableColumnFilters={true}
@@ -1132,8 +1387,150 @@ useEffect(() => {
 
    <div className="profile-tab-content" key={activeTab}>
 
-  {activeTab === "Leaves" ? (
+{activeTab === "Tasks" ? (
+    <div className="employee-task-history">
+        <div className="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+            <div>
+                <h5 className="mb-1">Employee Task History</h5>
+                <p className="text-secondary mb-0">
+                    Assigned tasks, employee updates and time spent.
+                </p>
+            </div>
+            <HistoryDateFilter
+    fromDate={historyFrom}
+    toDate={historyTo}
+    onFromChange={setHistoryFrom}
+    onToChange={setHistoryTo}
+    onClear={() => {
+        setHistoryFrom("");
+        setHistoryTo("");
+    }}
+/>
 
+            <span className="badge bg-info text-dark">
+                {employeeTasks.length} Tasks
+            </span>
+        </div>
+
+        {tasksLoading ? (
+            <p className="text-info">Loading employee task history...</p>
+        ) : tasksError ? (
+            <p className="text-danger">{tasksError}</p>
+        ) : (
+            <MaterialReactTable
+                columns={employeeTaskColumns}
+                data={filteredEmployeeTasks}
+                enableColumnActions={false}
+                enableColumnFilters={true}
+                enableDensityToggle={false}
+                enableFullScreenToggle={false}
+                enableHiding={false}
+                enableGlobalFilter={true}
+                enablePagination={true}
+                enableSorting={true}
+                initialState={{
+                    pagination: {
+                        pageIndex: 0,
+                        pageSize: 5,
+                    },
+                }}
+                renderEmptyRowsFallback={() => (
+                    <div className="attendance-empty">
+                        No tasks found for this employee.
+                    </div>
+                )}
+                muiTableHeadCellProps={{
+                    sx: {
+                        backgroundColor: "#16465d",
+                        color: "#48d9ee",
+                        fontWeight: 600,
+                        fontSize: "13px",
+                        borderBottom: "1px solid #24536a",
+                    },
+                }}
+                muiTableBodyCellProps={{
+                    sx: {
+                        backgroundColor: "#0d3043",
+                        color: "#ffffff",
+                        fontSize: "13px",
+                        borderBottom: "1px solid #24536a",
+                        whiteSpace: "normal",
+                    },
+                }}
+                muiTableBodyRowProps={{
+                    sx: {
+                        "&:hover td": {
+                            backgroundColor: "#16465d",
+                        },
+                    },
+                }}
+            />
+        )}
+
+        {screenshotError && (
+            <p className="text-danger mt-3" role="alert">{screenshotError}</p>
+        )}
+
+        {screenshotPreview && (
+            <div className="employee-task-screenshot-overlay" onClick={closeScreenshotPreview}>
+                <section className="employee-task-screenshot-modal" role="dialog" aria-modal="true"
+                    aria-label="Task screenshot gallery" onClick={(event) => event.stopPropagation()}>
+                    <header className="employee-task-screenshot-header">
+                        <div>
+                            <span className="employee-task-screenshot-eyebrow">TASK SUBMISSION</span>
+                            <h5 className="mb-1">Screenshot gallery</h5>
+                            <small>Image {screenshotIndex + 1} of {screenshotAttachments.length}</small>
+                        </div>
+                        <button type="button" className="employee-task-gallery-close"
+                            onClick={closeScreenshotPreview} aria-label="Close gallery">
+                            <i className="bi bi-x-lg" />
+                        </button>
+                    </header>
+                    <div className="employee-task-screenshot-toolbar">
+                        <button type="button" className="employee-task-gallery-btn"
+                            disabled={screenshotIndex === 0 || Boolean(screenshotLoadingId)}
+                            onClick={() => navigateScreenshot(-1)}>
+                            <i className="bi bi-chevron-left" /> Previous
+                        </button>
+                        <div className="employee-task-zoom-group">
+                            <button type="button" className="employee-task-gallery-btn"
+                                disabled={screenshotZoom <= 0.5}
+                                onClick={() => setScreenshotZoom((v) => Math.max(0.5, +(v - 0.25).toFixed(2)))}>
+                                <i className="bi bi-dash-lg" />
+                            </button>
+                            <span>{Math.round(screenshotZoom * 100)}%</span>
+                            <button type="button" className="employee-task-gallery-btn"
+                                disabled={screenshotZoom >= 3}
+                                onClick={() => setScreenshotZoom((v) => Math.min(3, +(v + 0.25).toFixed(2)))}>
+                                <i className="bi bi-plus-lg" />
+                            </button>
+                            <button type="button" className="employee-task-gallery-btn reset"
+                                onClick={() => setScreenshotZoom(1)}>Reset</button>
+                        </div>
+                        <button type="button" className="employee-task-gallery-btn"
+                            disabled={screenshotIndex >= screenshotAttachments.length - 1 || Boolean(screenshotLoadingId)}
+                            onClick={() => navigateScreenshot(1)}>
+                            Next <i className="bi bi-chevron-right" />
+                        </button>
+                    </div>
+                    <div className="employee-task-screenshot-stage">
+                        {screenshotLoadingId ? (
+                            <div className="employee-task-gallery-loading">
+                                <span className="spinner-border spinner-border-sm text-info" />
+                                <span>Loading screenshot...</span>
+                            </div>
+                        ) : (
+                            <img src={screenshotPreview} alt={`Task screenshot ${screenshotIndex + 1}`}
+                                className="employee-task-screenshot-image"
+                                style={{ transform: `scale(${screenshotZoom})` }} />
+                        )}
+                    </div>
+                    {screenshotError && <p className="text-danger mt-2 mb-0">{screenshotError}</p>}
+                </section>
+            </div>
+        )}
+    </div>
+) : activeTab === "Leaves" ? (
     <div className="w-100">
 
       {/* Leave History Heading */}
@@ -1144,6 +1541,17 @@ useEffect(() => {
             Leave applications and their current status.
           </p>
         </div>
+
+        <HistoryDateFilter
+    fromDate={leaveFrom}
+    toDate={leaveTo}
+    onFromChange={setLeaveFrom}
+    onToChange={setLeaveTo}
+    onClear={() => {
+        setLeaveFrom("");
+        setLeaveTo("");
+    }}
+/>
 
         <span className="badge bg-info text-dark">
           {employeeLeaves.length} Records
@@ -1158,7 +1566,7 @@ useEffect(() => {
 
         <p className="text-danger">{leavesError}</p>
 
-      ) : employeeLeaves.length === 0 ? (
+      ) : filteredEmployeeLeaves.length === 0 ? (
 
         <div className="text-center py-4">
           <i className="bi bi-calendar-x fs-1 text-secondary"></i>
@@ -1262,7 +1670,44 @@ useEffect(() => {
         </div>
     );
 }
+function HistoryDateFilter({
+    fromDate,
+    toDate,
+    onFromChange,
+    onToChange,
+    onClear,
+}) {
+    return (
+        <div className="profile-history-filters">
+            <div className="profile-date-field">
+                <label>From</label>
+                <input
+                    type="date"
+                    value={fromDate}
+                    onChange={(e) => onFromChange(e.target.value)}
+                />
+            </div>
 
+            <div className="profile-date-field">
+                <label>To</label>
+                <input
+                    type="date"
+                    value={toDate}
+                    min={fromDate || undefined}
+                    onChange={(e) => onToChange(e.target.value)}
+                />
+            </div>
+
+            <button
+                type="button"
+                className="profile-date-clear"
+                onClick={onClear}
+            >
+                Clear
+            </button>
+        </div>
+    );
+}
 // Reusable information card
 function InfoCard({ title, icon, iconClass, items }) {
     return (

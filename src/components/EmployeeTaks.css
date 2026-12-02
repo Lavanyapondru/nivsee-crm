@@ -705,3 +705,984 @@
 .employee-task-mrt-paper .MuiSvgIcon-root {
   color: var(--cyan) !important;
 }
+
+/* Task screenshot upload */
+
+.employee-task-work-update {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 220px;
+}
+
+.employee-task-screenshot-upload {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.employee-task-screenshot-upload label {
+  color: #59F2FE;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.employee-task-screenshot-upload input[type="file"] {
+  width: 220px;
+  max-width: 100%;
+  color: #E8F5FA;
+  font-size: 11px;
+}
+
+.employee-task-screenshot-upload small {
+  color: #8DA6B5;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.employee-task-selected-files p {
+  color: #36E6A0;
+  font-size: 11px;
+  overflow-wrap: anywhere;
+  margin: 4px 0;
+}
+
+/* =========================================
+   EMPLOYEE TASKS - MRT BLACK THEME FIX
+========================================= */
+
+/* Main MRT paper */
+.employee-task-mrt-paper.MuiPaper-root {
+    background-color: #000000 !important;
+    color: #ffffff !important;
+    border: 1px solid #263c45 !important;
+    border-radius: 10px !important;
+    box-shadow: none !important;
+    overflow: hidden !important;
+}
+
+/* All internal MRT containers */
+.employee-task-mrt-paper .MuiBox-root,
+.employee-task-mrt-paper .MuiToolbar-root,
+.employee-task-mrt-paper .MuiTopToolbar-root,
+.employee-task-mrt-paper .MuiBottomToolbar-root,
+.employee-task-mrt-paper .MuiTableContainer-root {
+    background-color: #000000 !important;
+    color: #ffffff !important;
+}
+
+/* MRT table */
+.employee-task-mrt-paper .MuiTable-root {
+    background-color: #000000 !important;
+}
+
+/* Table header */
+.employee-task-mrt-paper .MuiTableHead-root .MuiTableCell-root {
+    background-color: #082638 !important;
+    color: #55e5ed !important;
+    border-bottom: 1px solid #263c45 !important;
+    font-size: 12px !important;
+    font-weight: 700 !important;
+    padding: 15px 13px !important;
+    white-space: nowrap;
+}
+
+/* Table body */
+.employee-task-mrt-paper .MuiTableBody-root .MuiTableCell-root {
+    background-color: #000000 !important;
+    color: #ffffff !important;
+    border-bottom: 1px solid #263c45 !important;
+    font-size: 13px !important;
+    padding: 15px 13px !important;
+    vertical-align: middle;
+}
+
+/* Row hover */
+.employee-task-mrt-paper
+.MuiTableBody-root
+.MuiTableRow-root:hover
+.MuiTableCell-root {
+    background-color: #102d3b !important;
+    color: #ffffff !important;
+}
+
+/* Toolbar icons and sorting */
+.employee-task-mrt-paper .MuiSvgIcon-root,
+.employee-task-mrt-paper .MuiIconButton-root,
+.employee-task-mrt-paper .MuiTableSortLabel-root {
+    color: #55e5ed !important;
+}
+
+/* Search inputs and dropdowns */
+.employee-task-mrt-paper .MuiInputBase-root,
+.employee-task-mrt-paper .MuiInputBase-input,
+.employee-task-mrt-paper .MuiInputLabel-root,
+.employee-task-mrt-paper .MuiSelect-select {
+    color: #ffffff !important;
+}
+
+.employee-task-mrt-paper .MuiOutlinedInput-notchedOutline {
+    border-color: #42606c !important;
+}
+
+/* Pagination */
+.employee-task-mrt-paper .MuiTablePagination-root,
+.employee-task-mrt-paper .MuiTablePagination-toolbar {
+    background-color: #000000 !important;
+    color: #ffffff !important;
+}
+
+.employee-task-mrt-paper .MuiTablePagination-selectLabel,
+.employee-task-mrt-paper .MuiTablePagination-displayedRows {
+    color: #ffffff !important;
+}
+
+
+
+/* =========================================
+   EMPLOYEE TASK ACTION BUTTONS
+========================================= */
+
+.employee-task-actions {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    justify-content: center;
+    gap: 9px !important;
+    min-width: 105px;
+}
+
+/* Common button */
+.employee-task-actions .employee-task-submit {
+    width: 100%;
+    min-height: 36px;
+    padding: 8px 12px;
+    border-radius: 7px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.2px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    background: #102f40;
+    color: #55e5ed;
+    border: 1px solid #258da0;
+}
+
+/* Start and Resume */
+.employee-task-actions .employee-task-submit:first-child {
+    background: #103c39;
+    color: #55e5b1;
+    border-color: #219b79;
+}
+
+/* Hover */
+.employee-task-actions .employee-task-submit:hover:not(:disabled) {
+    background: #48d9ee;
+    color: #061923;
+    border-color: #48d9ee;
+    transform: translateY(-1px);
+}
+
+/* Disabled */
+.employee-task-actions .employee-task-submit:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none;
+}
+
+/* Completed label */
+.employee-task-actions span {
+    display: inline-block;
+    padding: 8px 12px;
+    color: #55e5b1;
+    background: #103c39;
+    border: 1px solid #219b79;
+    border-radius: 7px;
+    font-size: 12px;
+    font-weight: 600;
+    text-align: center;
+}
+
+
+/* =========================================
+   WORK UPDATE TEXTAREA
+========================================= */
+
+.employee-task-message {
+    width: 100%;
+    min-width: 150px;
+    padding: 10px;
+    color: #ffffff !important;
+    background: #0b202c !important;
+    border: 1px solid #315666 !important;
+    border-radius: 8px;
+    resize: vertical;
+    outline: none;
+}
+
+.employee-task-message::placeholder {
+    color: #91a8b5;
+}
+
+.employee-task-message:focus {
+    border-color: #48d9ee !important;
+    box-shadow: 0 0 0 2px rgba(72, 217, 238, 0.12);
+}
+
+.employee-task-message:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+}
+
+
+/* =========================================
+   SCREENSHOT UPLOAD
+========================================= */
+
+.employee-task-screenshot-upload {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    margin-top: 10px;
+}
+
+.employee-task-screenshot-upload label {
+    color: #55e5ed;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.employee-task-screenshot-upload input[type="file"] {
+    width: 100%;
+    max-width: 230px;
+    color: #ffffff;
+    font-size: 11px;
+}
+
+.employee-task-screenshot-upload small {
+    color: #91a8b5;
+    font-size: 10px;
+    line-height: 1.5;
+}
+
+
+/* =========================================
+   RESPONSIVE
+========================================= */
+
+@media (max-width: 768px) {
+    .employee-task-actions {
+        min-width: 75px;
+    }
+
+    .employee-task-actions .employee-task-submit {
+        padding: 8px;
+        font-size: 11px;
+    }
+
+    .employee-task-mrt-paper .MuiTableCell-root {
+        padding: 10px 8px !important;
+    }
+}
+
+/* =========================================
+   EMPLOYEE TASKS - MRT BLACK THEME FIX
+========================================= */
+
+/* Main MRT paper */
+.employee-task-mrt-paper.MuiPaper-root {
+    background-color: #000000 !important;
+    color: #ffffff !important;
+    border: 1px solid #263c45 !important;
+    border-radius: 10px !important;
+    box-shadow: none !important;
+    overflow: hidden !important;
+}
+
+/* All internal MRT containers */
+.employee-task-mrt-paper .MuiBox-root,
+.employee-task-mrt-paper .MuiToolbar-root,
+.employee-task-mrt-paper .MuiTopToolbar-root,
+.employee-task-mrt-paper .MuiBottomToolbar-root,
+.employee-task-mrt-paper .MuiTableContainer-root {
+    background-color: #000000 !important;
+    color: #ffffff !important;
+}
+
+/* MRT table */
+.employee-task-mrt-paper .MuiTable-root {
+    background-color: #000000 !important;
+}
+
+/* Table header */
+.employee-task-mrt-paper .MuiTableHead-root .MuiTableCell-root {
+    background-color: #082638 !important;
+    color: #55e5ed !important;
+    border-bottom: 1px solid #263c45 !important;
+    font-size: 12px !important;
+    font-weight: 700 !important;
+    padding: 15px 13px !important;
+    white-space: nowrap;
+}
+
+/* Table body */
+.employee-task-mrt-paper .MuiTableBody-root .MuiTableCell-root {
+    background-color: #000000 !important;
+    color: #ffffff !important;
+    border-bottom: 1px solid #263c45 !important;
+    font-size: 13px !important;
+    padding: 15px 13px !important;
+    vertical-align: middle;
+}
+
+/* Row hover */
+.employee-task-mrt-paper
+.MuiTableBody-root
+.MuiTableRow-root:hover
+.MuiTableCell-root {
+    background-color: #102d3b !important;
+    color: #ffffff !important;
+}
+
+/* Toolbar icons and sorting */
+.employee-task-mrt-paper .MuiSvgIcon-root,
+.employee-task-mrt-paper .MuiIconButton-root,
+.employee-task-mrt-paper .MuiTableSortLabel-root {
+    color: #55e5ed !important;
+}
+
+/* Search inputs and dropdowns */
+.employee-task-mrt-paper .MuiInputBase-root,
+.employee-task-mrt-paper .MuiInputBase-input,
+.employee-task-mrt-paper .MuiInputLabel-root,
+.employee-task-mrt-paper .MuiSelect-select {
+    color: #ffffff !important;
+}
+
+.employee-task-mrt-paper .MuiOutlinedInput-notchedOutline {
+    border-color: #42606c !important;
+}
+
+/* Pagination */
+.employee-task-mrt-paper .MuiTablePagination-root,
+.employee-task-mrt-paper .MuiTablePagination-toolbar {
+    background-color: #000000 !important;
+    color: #ffffff !important;
+}
+
+.employee-task-mrt-paper .MuiTablePagination-selectLabel,
+.employee-task-mrt-paper .MuiTablePagination-displayedRows {
+    color: #ffffff !important;
+}
+
+
+/* =========================================
+   EMPLOYEE TASK ACTION BUTTONS
+========================================= */
+
+/* Stack Pause and Submit vertically */
+.employee-task-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    min-width: 90px;
+}
+
+/* Common button style */
+.employee-task-actions .employee-task-submit {
+    width: 100%;
+    min-width: 85px;
+    padding: 9px 13px;
+    border: 1px solid #48d9ee;
+    border-radius: 7px;
+    background: #103448;
+    color: #55e5ed;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+/* Hover */
+.employee-task-actions .employee-task-submit:hover:not(:disabled) {
+    background: #48d9ee;
+    color: #061923;
+    border-color: #48d9ee;
+    transform: translateY(-1px);
+}
+
+/* Disabled */
+.employee-task-actions .employee-task-submit:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none;
+}
+
+/* Completed label */
+.employee-task-actions span {
+    display: inline-block;
+    padding: 7px 10px;
+    color: #55e5ed;
+    background: #103448;
+    border: 1px solid #286174;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    text-align: center;
+}
+
+
+/* =========================================
+   WORK UPDATE TEXTAREA
+========================================= */
+
+.employee-task-message {
+    width: 100%;
+    min-width: 150px;
+    padding: 10px;
+    color: #ffffff !important;
+    background: #0b202c !important;
+    border: 1px solid #315666 !important;
+    border-radius: 8px;
+    resize: vertical;
+    outline: none;
+}
+
+.employee-task-message::placeholder {
+    color: #91a8b5;
+}
+
+.employee-task-message:focus {
+    border-color: #48d9ee !important;
+    box-shadow: 0 0 0 2px rgba(72, 217, 238, 0.12);
+}
+
+.employee-task-message:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+}
+
+
+/* =========================================
+   SCREENSHOT UPLOAD
+========================================= */
+
+.employee-task-screenshot-upload {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    margin-top: 10px;
+}
+
+.employee-task-screenshot-upload label {
+    color: #55e5ed;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.employee-task-screenshot-upload input[type="file"] {
+    width: 100%;
+    max-width: 230px;
+    color: #ffffff;
+    font-size: 11px;
+}
+
+.employee-task-screenshot-upload small {
+    color: #91a8b5;
+    font-size: 10px;
+    line-height: 1.5;
+}
+
+
+/* =========================================
+   RESPONSIVE
+========================================= */
+
+@media (max-width: 768px) {
+    .employee-task-actions {
+        min-width: 75px;
+    }
+
+    .employee-task-actions .employee-task-submit {
+        padding: 8px;
+        font-size: 11px;
+    }
+
+    .employee-task-mrt-paper .MuiTableCell-root {
+        padding: 10px 8px !important;
+    }
+}
+
+/* =========================================
+   EMPLOYEE TASKS - MRT BLACK THEME FIX
+========================================= */
+
+/* Main MRT paper */
+.employee-task-mrt-paper.MuiPaper-root {
+    background-color: #000000 !important;
+    color: #ffffff !important;
+    border: 1px solid #263c45 !important;
+    border-radius: 10px !important;
+    box-shadow: none !important;
+    overflow: hidden !important;
+}
+
+/* All internal MRT containers */
+.employee-task-mrt-paper .MuiBox-root,
+.employee-task-mrt-paper .MuiToolbar-root,
+.employee-task-mrt-paper .MuiTopToolbar-root,
+.employee-task-mrt-paper .MuiBottomToolbar-root,
+.employee-task-mrt-paper .MuiTableContainer-root {
+    background-color: #000000 !important;
+    color: #ffffff !important;
+}
+
+/* MRT table */
+.employee-task-mrt-paper .MuiTable-root {
+    background-color: #000000 !important;
+}
+
+/* Table header */
+.employee-task-mrt-paper .MuiTableHead-root .MuiTableCell-root {
+    background-color: #082638 !important;
+    color: #55e5ed !important;
+    border-bottom: 1px solid #263c45 !important;
+    font-size: 12px !important;
+    font-weight: 700 !important;
+    padding: 15px 13px !important;
+    white-space: nowrap;
+}
+
+/* Table body */
+.employee-task-mrt-paper .MuiTableBody-root .MuiTableCell-root {
+    background-color: #000000 !important;
+    color: #ffffff !important;
+    border-bottom: 1px solid #263c45 !important;
+    font-size: 13px !important;
+    padding: 15px 13px !important;
+    vertical-align: middle;
+}
+
+/* Row hover */
+.employee-task-mrt-paper
+.MuiTableBody-root
+.MuiTableRow-root:hover
+.MuiTableCell-root {
+    background-color: #102d3b !important;
+    color: #ffffff !important;
+}
+
+/* Toolbar icons and sorting */
+.employee-task-mrt-paper .MuiSvgIcon-root,
+.employee-task-mrt-paper .MuiIconButton-root,
+.employee-task-mrt-paper .MuiTableSortLabel-root {
+    color: #55e5ed !important;
+}
+
+/* Search inputs and dropdowns */
+.employee-task-mrt-paper .MuiInputBase-root,
+.employee-task-mrt-paper .MuiInputBase-input,
+.employee-task-mrt-paper .MuiInputLabel-root,
+.employee-task-mrt-paper .MuiSelect-select {
+    color: #ffffff !important;
+}
+
+.employee-task-mrt-paper .MuiOutlinedInput-notchedOutline {
+    border-color: #42606c !important;
+}
+
+/* Pagination */
+.employee-task-mrt-paper .MuiTablePagination-root,
+.employee-task-mrt-paper .MuiTablePagination-toolbar {
+    background-color: #000000 !important;
+    color: #ffffff !important;
+}
+
+.employee-task-mrt-paper .MuiTablePagination-selectLabel,
+.employee-task-mrt-paper .MuiTablePagination-displayedRows {
+    color: #ffffff !important;
+}
+
+
+/* =========================================
+   EMPLOYEE TASK ACTION BUTTONS
+========================================= */
+
+/* Stack Pause and Submit vertically */
+.employee-task-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    min-width: 90px;
+}
+
+/* Common button style */
+.employee-task-actions .employee-task-submit {
+    width: 100%;
+    min-width: 85px;
+    padding: 9px 13px;
+    border: 1px solid #48d9ee;
+    border-radius: 7px;
+    background: #103448;
+    color: #55e5ed;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+/* Hover */
+.employee-task-actions .employee-task-submit:hover:not(:disabled) {
+    background: #48d9ee;
+    color: #061923;
+    border-color: #48d9ee;
+    transform: translateY(-1px);
+}
+
+/* Disabled */
+.employee-task-actions .employee-task-submit:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none;
+}
+
+/* Completed label */
+.employee-task-actions span {
+    display: inline-block;
+    padding: 7px 10px;
+    color: #55e5ed;
+    background: #103448;
+    border: 1px solid #286174;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    text-align: center;
+}
+
+
+/* =========================================
+   WORK UPDATE TEXTAREA
+========================================= */
+
+.employee-task-message {
+    width: 100%;
+    min-width: 150px;
+    padding: 10px;
+    color: #ffffff !important;
+    background: #0b202c !important;
+    border: 1px solid #315666 !important;
+    border-radius: 8px;
+    resize: vertical;
+    outline: none;
+}
+
+.employee-task-message::placeholder {
+    color: #91a8b5;
+}
+
+.employee-task-message:focus {
+    border-color: #48d9ee !important;
+    box-shadow: 0 0 0 2px rgba(72, 217, 238, 0.12);
+}
+
+.employee-task-message:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+}
+
+
+/* =========================================
+   SCREENSHOT UPLOAD
+========================================= */
+
+.employee-task-screenshot-upload {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    margin-top: 10px;
+}
+
+.employee-task-screenshot-upload label {
+    color: #55e5ed;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.employee-task-screenshot-upload input[type="file"] {
+    width: 100%;
+    max-width: 230px;
+    color: #ffffff;
+    font-size: 11px;
+}
+
+.employee-task-screenshot-upload small {
+    color: #91a8b5;
+    font-size: 10px;
+    line-height: 1.5;
+}
+
+
+/* =========================================
+   RESPONSIVE
+========================================= */
+
+@media (max-width: 768px) {
+    .employee-task-actions {
+        min-width: 75px;
+    }
+
+    .employee-task-actions .employee-task-submit {
+        padding: 8px;
+        font-size: 11px;
+    }
+
+    .employee-task-mrt-paper .MuiTableCell-root {
+        padding: 10px 8px !important;
+    }
+}
+
+/* =========================================
+   PREVIOUS TASK HISTORY CARD
+========================================= */
+
+.employee-tasks-history-section .employee-mtr-card {
+    width: 100%;
+    padding: 20px;
+    background: #0b2637 !important;
+    border: 1px solid #1b5265;
+    border-radius: 12px;
+    overflow: hidden;
+}
+
+.employee-task-history-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    margin-bottom: 18px;
+}
+
+.employee-task-history-heading h3 {
+    color: #55e5ed;
+    font-size: 19px;
+    font-weight: 700;
+    margin: 0 0 5px;
+}
+
+.employee-task-history-heading p {
+    color: #aebbc4;
+    font-size: 13px;
+    margin: 0;
+}
+
+.employee-mtr-count {
+    padding: 8px 13px;
+    color: #55e5ed;
+    background: #103448;
+    border: 1px solid #286174;
+    border-radius: 20px;
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+
+/* =========================================
+   HISTORY DATE FILTER
+========================================= */
+
+.employee-task-history-filters {
+    display: flex !important;
+    justify-content: flex-end;
+    align-items: flex-end;
+    gap: 10px;
+    flex-wrap: wrap;
+
+    width: fit-content;
+    max-width: 100%;
+    margin: 0 0 16px auto;
+    padding: 10px 12px;
+
+    background: #0b202c !important;
+    border: 1px solid #315666;
+    border-radius: 9px;
+}
+
+.employee-task-date-field {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 5px;
+}
+
+.employee-task-date-field label {
+    display: block;
+    color: #aebbc4 !important;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.employee-task-date-field input[type="date"] {
+    display: block;
+    width: 145px;
+    height: 42px;
+    padding: 8px 10px;
+
+    color: #ffffff !important;
+    background: #103448 !important;
+    border: 1px solid #42606c !important;
+    border-radius: 8px;
+
+    font-size: 13px;
+    color-scheme: dark;
+    outline: none;
+}
+
+.employee-task-date-field input[type="date"]:focus {
+    border-color: #48d9ee !important;
+    box-shadow: 0 0 0 2px rgba(72, 217, 238, 0.12);
+}
+
+/* Clear button */
+.employee-task-date-clear {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+
+    height: 42px;
+    padding: 8px 17px;
+
+    color: #48d9ee !important;
+    background: transparent !important;
+    border: 1px solid #48d9ee !important;
+    border-radius: 8px;
+
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.employee-task-date-clear:hover {
+    background: #48d9ee !important;
+    color: #061923 !important;
+}
+
+
+/* =========================================
+   PREVIOUS TASK MRT - BLACK THEME
+========================================= */
+
+.employee-task-history-mrt.MuiPaper-root,
+.employee-task-mrt-paper.MuiPaper-root {
+    background: #000000 !important;
+    color: #ffffff !important;
+    border: 1px solid #263c45 !important;
+    border-radius: 10px !important;
+    box-shadow: none !important;
+    overflow: hidden !important;
+}
+
+/* Internal MUI containers */
+.employee-task-history-mrt .MuiBox-root,
+.employee-task-history-mrt .MuiToolbar-root,
+.employee-task-history-mrt .MuiTopToolbar-root,
+.employee-task-history-mrt .MuiBottomToolbar-root,
+.employee-task-history-mrt .MuiTableContainer-root,
+.employee-task-history-mrt .MuiTable-root {
+    background: #000000 !important;
+    color: #ffffff !important;
+}
+
+/* Header */
+.employee-task-history-mrt .MuiTableHead-root .MuiTableCell-root {
+    background: #082638 !important;
+    color: #55e5ed !important;
+    border-bottom: 1px solid #263c45 !important;
+    font-size: 12px !important;
+    font-weight: 700 !important;
+    padding: 15px 13px !important;
+    white-space: nowrap;
+}
+
+/* Header icons */
+.employee-task-history-mrt .MuiTableHead-root .MuiSvgIcon-root {
+    color: #55e5ed !important;
+}
+
+/* Body */
+.employee-task-history-mrt .MuiTableBody-root .MuiTableCell-root {
+    background: #000000 !important;
+    color: #ffffff !important;
+    border-bottom: 1px solid #263c45 !important;
+    font-size: 13px !important;
+    padding: 15px 13px !important;
+}
+
+/* Hover */
+.employee-task-history-mrt .MuiTableBody-root .MuiTableRow-root:hover .MuiTableCell-root {
+    background: #102d3b !important;
+}
+
+/* Toolbar icons */
+.employee-task-history-mrt .MuiSvgIcon-root,
+.employee-task-history-mrt .MuiIconButton-root {
+    color: #55e5ed !important;
+}
+
+/* Pagination */
+.employee-task-history-mrt .MuiTablePagination-root,
+.employee-task-history-mrt .MuiTablePagination-toolbar {
+    background: #000000 !important;
+    color: #ffffff !important;
+}
+
+.employee-task-history-mrt .MuiTablePagination-selectLabel,
+.employee-task-history-mrt .MuiTablePagination-displayedRows {
+    color: #ffffff !important;
+}
+
+/* Search and filter */
+.employee-task-history-mrt .MuiInputBase-input,
+.employee-task-history-mrt .MuiInputLabel-root,
+.employee-task-history-mrt .MuiSelect-select {
+    color: #ffffff !important;
+}
+
+.employee-task-history-mrt .MuiOutlinedInput-notchedOutline {
+    border-color: #42606c !important;
+}
+
+/* Empty history */
+.employee-tasks-history-section .task-empty {
+    padding: 25px 15px;
+    color: #aebbc4;
+    text-align: center;
+}
+
+
+/* =========================================
+   RESPONSIVE
+========================================= */
+
+@media (max-width: 768px) {
+    .employee-task-history-heading {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .employee-task-history-filters {
+        width: 100%;
+        justify-content: flex-start;
+        margin-left: 0;
+    }
+
+    .employee-task-date-field {
+        flex: 1;
+        min-width: 120px;
+    }
+
+    .employee-task-date-field input[type="date"] {
+        width: 100%;
+    }
+}

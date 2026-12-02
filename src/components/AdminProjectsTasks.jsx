@@ -1,11 +1,14 @@
 import { useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { MaterialReactTable } from "material-react-table";
 import { api } from "../services/api";
 import "./AdminProjectsTasks.css";
 
 const emptyProject = {
   projectName: "",
-  requirementCategory: "",
+ requirementCategory: "",
+  websiteType: "",
+  technologies: [],
   description: "",
   frontendTechnology: "",
   backendTechnology: "",
@@ -24,6 +27,7 @@ const emptyTask = {
   taskName: "",
   description: "",
   deadline: "",
+  estimatedHours: "",
   status: "Pending",
 };
 
@@ -36,6 +40,7 @@ const readAdminSession = () => {
 };
 
 const getEmployeeCode = (employee) =>
+  employee?.employeeCode ||
   employee?.employeeDetails?.employeeId ||
   employee?.employeeId ||
   employee?.id ||
@@ -57,10 +62,17 @@ const getLocalDateKey = (value = new Date()) => {
   return `${year}-${month}-${day}`;
 };
 
-const getTaskActivityDate = (task) =>
-  getLocalDateKey(
-    task.employeeSubmittedAt || task.assignedAt || task.updatedAt
+const isTaskActivityToday = (task, todayKey) => {
+  const activityDates = [
+    task.assignedAt,
+    task.employeeSubmittedAt,
+    task.updatedAt,
+  ];
+
+  return activityDates.some(
+    (date) => date && getLocalDateKey(date) === todayKey
   );
+};
 
 const formatTaskDate = (value) => {
   if (!value) return "--";
@@ -69,10 +81,24 @@ const formatTaskDate = (value) => {
   return date.toLocaleDateString("en-IN");
 };
 
+const formatTaskDuration = (seconds) => {
+  const totalMinutes = Math.floor((Number(seconds) || 0) / 60);
+
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
+
+  return `${hours}h ${minutes}m`;
+};
+
+
 const getTaskStatusClass = (status) =>
-  String(status || "Pending").toLowerCase().replace(/\\s+/g, "-");
+  String(status || "Pending")
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, "-");
 
 function AdminProjectsTasks({ initialTab = "projects" }) {
+  const navigate = useNavigate();
   const [adminSession] = useState(readAdminSession);
   const [projects, setProjects] = useState([]);
   const [tasks, setTasks] = useState([]);
@@ -94,7 +120,14 @@ function AdminProjectsTasks({ initialTab = "projects" }) {
   const [historyTo, setHistoryTo] = useState("");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
-  
+  // Task screenshot management
+const [taskAttachments, setTaskAttachments] = useState({});
+const [attachmentsLoading, setAttachmentsLoading] = useState({});
+const [screenshotPreview, setScreenshotPreview] = useState(null);
+const [screenshotGallery, setScreenshotGallery] = useState([]);
+const [screenshotIndex, setScreenshotIndex] = useState(0);
+const [screenshotLoading, setScreenshotLoading] = useState(false);
+const [screenshotZoom, setScreenshotZoom] = useState(1);
 
   const adminName = getAdminName(adminSession);
   const selectedEmployee = employees.find(
@@ -194,9 +227,25 @@ const loadModuleData = async () => {
 
 const todayKey = getLocalDateKey();
 
-const todaysTasks = filteredTasks.filter(
-  (task) => getTaskActivityDate(task) === todayKey
+// Tasks assigned or updated today
+const todaysTasks = filteredTasks.filter((task) =>
+  isTaskActivityToday(task, todayKey)
 );
+
+// Today's task statistics
+const todayTotalTasks = todaysTasks.length;
+
+const todayPendingTasks = todaysTasks.filter(
+  (task) => task.status === "Pending"
+).length;
+
+const todayCompletedTasks = todaysTasks.filter(
+  (task) => task.status === "Completed"
+).length;
+
+const todayInProgressTasks = todaysTasks.filter(
+  (task) => task.status === "In Progress"
+).length;
 // Previous task history: based on assignment date,
 // matching the Overall Task Statistics condition
 const previousTasks = filteredTasks.filter((task) => {
@@ -286,13 +335,29 @@ const handleOtherTechnologyChange = (event) => {
     setShowTaskForm(false);
   };
 const handleRequirementChange = (event) => {
-  setProjectForm((current) => ({
-    ...current,
-    requirementCategory: event.target.value,
+  const selectedCategory = event.target.value;
+
+  setProjectForm((prev) => ({
+    ...prev,
+    requirementCategory: selectedCategory,
+    websiteType: "",
+    technologies: [],
     frontendTechnology: "",
     backendTechnology: "",
     databaseTechnology: "",
+  }));
+};
+
+const handleWebsiteTypeChange = (event) => {
+  const selectedType = event.target.value;
+
+  setProjectForm((prev) => ({
+    ...prev,
+    websiteType: selectedType,
     technologies: [],
+    frontendTechnology: "",
+    backendTechnology: "",
+    databaseTechnology: "",
   }));
 };
 
@@ -391,6 +456,7 @@ const startProjectEdit = (project) => {
     frontendTechnology: project.frontendTechnology || "",
     backendTechnology: project.backendTechnology || "",
     databaseTechnology: project.databaseTechnology || "",
+    websiteType: project.websiteType || "",
     technologies: Array.isArray(project.technologies)
       ? project.technologies
       : [],
@@ -453,19 +519,20 @@ const handleDeleteProject = async (project) => {
       return;
     }
 
-    const taskPayload = {
-      projectId: project.id,
-      projectName: project.projectName,
-      employeeRecordId: employee.id,
-      employeeId: getEmployeeCode(employee),
-      employeeName: employee.name || "",
-      taskName: taskForm.taskName.trim(),
-      description: taskForm.description.trim(),
-      deadline: taskForm.deadline,
-      status: taskForm.status,
-      assignedBy: adminName,
-      updatedAt: new Date().toISOString(),
-    };
+  const taskPayload = {
+  projectId: project.id,
+  projectName: project.projectName,
+  employeeRecordId: employee.id,
+  employeeId: getEmployeeCode(employee),
+  employeeName: employee.name || "",
+  taskName: taskForm.taskName.trim(),
+  description: taskForm.description.trim(),
+  deadline: taskForm.deadline,
+  estimatedHours: Number(taskForm.estimatedHours),
+  status: taskForm.status,
+  assignedBy: adminName,
+  updatedAt: new Date().toISOString(),
+};
 
     try {
       setSavingTask(true);
@@ -498,6 +565,7 @@ const handleDeleteProject = async (project) => {
       description: task.description || "",
       deadline: task.deadline || "",
       status: task.status || "Pending",
+      estimatedHours:task.estimated_hours ?? task.estimatedHours ?? "",
     });
     setEditingTaskId(task.id);
     setShowTaskForm(true);
@@ -535,15 +603,104 @@ const handleDeleteProject = async (project) => {
     }
   };
 
-  // Shared MRT columns keep both task-report tables consistent.
+  // Load task attachment metadata and open a complete screenshot gallery.
+const handleViewTaskScreenshots = async (task) => {
+  try {
+    setAttachmentsLoading((prev) => ({ ...prev, [task.id]: true }));
+    let attachments = taskAttachments[task.id];
+    if (!attachments) {
+      attachments = await api.getAdminTaskAttachments(task.id);
+      setTaskAttachments((prev) => ({ ...prev, [task.id]: attachments || [] }));
+    }
+    if (!attachments?.length) {
+      setMessage("No screenshots were uploaded for this task.");
+      return;
+    }
+    setScreenshotGallery(attachments);
+    setScreenshotIndex(0);
+    setScreenshotZoom(1);
+    await handleOpenTaskScreenshot(attachments[0]);
+  } catch (err) {
+    console.error("Unable to load task screenshots:", err);
+    setError(err.message || "Unable to load task screenshots.");
+  } finally {
+    setAttachmentsLoading((prev) => ({ ...prev, [task.id]: false }));
+  }
+};
+
+const handleOpenTaskScreenshot = async (attachment) => {
+  if (!attachment) return;
+  try {
+    setScreenshotLoading(true);
+    const blob = await api.viewAdminTaskAttachment(attachment.id);
+    const url = URL.createObjectURL(blob);
+    setScreenshotPreview((previous) => {
+      if (previous?.url) URL.revokeObjectURL(previous.url);
+      return { url, fileName: attachment.fileName || attachment.file_name || "Task Screenshot" };
+    });
+  } catch (err) {
+    console.error("Unable to open screenshot:", err);
+    setError(err.message || "Unable to open screenshot.");
+  } finally {
+    setScreenshotLoading(false);
+  }
+};
+
+const navigateTaskScreenshot = async (direction) => {
+  const nextIndex = screenshotIndex + direction;
+  if (nextIndex < 0 || nextIndex >= screenshotGallery.length || screenshotLoading) return;
+  setScreenshotIndex(nextIndex);
+  setScreenshotZoom(1);
+  await handleOpenTaskScreenshot(screenshotGallery[nextIndex]);
+};
+
+const closeScreenshotPreview = () => {
+  setScreenshotPreview((previous) => {
+    if (previous?.url) URL.revokeObjectURL(previous.url);
+    return null;
+  });
+  setScreenshotGallery([]);
+  setScreenshotIndex(0);
+  setScreenshotZoom(1);
+};
+
+// Shared MRT columns keep both task-report tables consistent.
   const taskReportColumns = [
+    {
+      id: "employee",
+      accessorFn: (row) => row.employeeName || "Employee",
+      header: "Employee",
+   Cell: ({ row }) => {
+  const employee = row.original;
+  const employeeRecordId = employee.employeeRecordId;
+
+  return (
+    <div className="admin-task-mrt-employee">
+      <button
+        type="button"
+        className="admin-task-employee-link"
+        disabled={!employeeRecordId}
+        onClick={() => {
+          navigate(`/admin/employees/${employeeRecordId}?tab=Tasks`);
+        }}
+      >
+        <strong>{employee.employeeName || "Employee"}</strong>
+
+        <p>
+          {employee.employeeId || employee.employeeCode || "--"}
+        </p>
+      </button>
+    </div>
+  );
+},
+    },
     {
       accessorKey: "taskName",
       header: "Task Name",
       Cell: ({ row }) => (
         <div className="admin-task-mrt-task-name">
           <strong>{row.original.taskName || "Untitled task"}</strong>
-          <small>{row.original.id}</small>
+          {/* <small>{row.original.id}</small> */}
         </div>
       ),
     },
@@ -562,22 +719,46 @@ const handleDeleteProject = async (project) => {
         "Project unavailable",
       header: "Project Name",
     },
-    {
-      id: "employee",
-      accessorFn: (row) => row.employeeName || "Employee",
-      header: "Employee",
-      Cell: ({ row }) => (
-        <div className="admin-task-mrt-employee">
-          <strong>{row.original.employeeName || "Employee"}</strong>
-          <small>{row.original.employeeId || row.original.employeeRecordId || "--"}</small>
-        </div>
-      ),
-    },
+    
     {
       id: "deadline",
       accessorFn: (row) => formatTaskDate(row.deadline),
       header: "Deadline",
     },
+    {
+  id: "estimatedHours",
+  header: "Estimated Hours",
+  accessorFn: (row) => row.estimatedHours ?? "--",
+  Cell: ({ row }) => (
+    <strong>
+      {row.original.estimatedHours != null
+        ? `${Number(row.original.estimatedHours).toFixed(2)} hrs`
+        : "--"}
+    </strong>
+  ),
+},
+{
+  id: "actualTime",
+  header: "Actual Time",
+  accessorFn: (row) =>
+    formatTaskDuration(row.totalTimeSeconds),
+  Cell: ({ row }) => (
+    <strong>
+      {formatTaskDuration(row.original.totalTimeSeconds)}
+    </strong>
+  ),
+},
+{
+  id: "assignedDate",
+  header: "Assigned Date",
+  accessorFn: (row) => formatTaskDate(row.assignedAt),
+},
+{
+  id: "submittedDate",
+  header: "Submitted Date",
+  accessorFn: (row) =>
+    formatTaskDate(row.employeeSubmittedAt),
+},
     {
       id: "employeeUpdate",
       accessorFn: (row) =>
@@ -591,25 +772,55 @@ const handleDeleteProject = async (project) => {
       ),
     },
     {
-      accessorKey: "status",
-      header: "Status",
-      Cell: ({ row }) => {
-        const task = row.original;
-        return (
-          <select
-            className={`form-select form-select-sm admin-task-status-select ${getTaskStatusClass(task.status)}`}
-            value={task.status || "Pending"}
-            onChange={(event) => handleTaskStatusChange(task, event.target.value)}
-            aria-label={`Update status for ${task.taskName}`}
-          >
-            <option>Pending</option>
-            <option>In Progress</option>
-            <option>Completed</option>
-            <option>On Hold</option>
-          </select>
-        );
-      },
-    },
+  accessorKey: "screenshots",
+  header: "Screenshots",
+  enableSorting: false,
+  Cell: ({ row }) => {
+    const task = row.original;
+    const isLoading = attachmentsLoading[task.id];
+    const attachments = taskAttachments[task.id];
+
+    return (
+      <button
+        type="button"
+        className="task-screenshot-btn"
+        onClick={() => handleViewTaskScreenshots(task)}
+        disabled={isLoading}
+      >
+        {isLoading
+          ? "Loading..."
+          : attachments
+            ? `View Screenshots (${attachments.length})`
+            : "View Screenshots"}
+      </button>
+    );
+  },
+},
+ {
+  accessorKey: "status",
+  header: "Status",
+  Cell: ({ row }) => {
+    const task = row.original;
+
+    return (
+      <select
+        className={`form-select form-select-sm admin-task-status-select ${getTaskStatusClass(
+          task.status
+        )}`}
+        value={task.status || "Pending"}
+        onChange={(event) =>
+          handleTaskStatusChange(task, event.target.value)
+        }
+        aria-label={`Update status for ${task.taskName}`}
+      >
+        <option value="Pending">Pending</option>
+        <option value="In Progress">In Progress</option>
+        <option value="Completed">Completed</option>
+        <option value="On Hold">On Hold</option>
+      </select>
+    );
+  },
+},
     {
       id: "actions",
       header: "Actions",
@@ -728,36 +939,47 @@ const handleDeleteProject = async (project) => {
         </div>
       )}
 
-      <div className="row g-3 mb-4">
-        <div className="col-sm-6 col-xl-3">
-          <div className="admin-project-stat">
-            <span>Total Projects</span>
-            <strong>{projects.length}</strong>
-            <i className="bi bi-kanban" />
-          </div>
-        </div>
-        <div className="col-sm-6 col-xl-3">
-          <div className="admin-project-stat">
-            <span>Today Total Tasks</span>
-            <strong>{tasks.length}</strong>
-            <i className="bi bi-list-check" />
-          </div>
-        </div>
-        <div className="col-sm-6 col-xl-3">
-          <div className="admin-project-stat">
-            <span>Today Pending Tasks</span>
-            <strong>{tasks.filter((task) => task.status === "Pending").length}</strong>
-            <i className="bi bi-hourglass-split" />
-          </div>
-        </div>
-        <div className="col-sm-6 col-xl-3">
-          <div className="admin-project-stat">
-            <span>Today Completed Tasks</span>
-            <strong>{tasks.filter((task) => task.status === "Completed").length}</strong>
-            <i className="bi bi-check2-circle" />
-          </div>
-        </div>
-      </div>
+   <div className="row g-3 mb-4">
+  <div className="col-sm-6 col-xl-2">
+    <div className="admin-project-stat">
+      <span>Total Projects</span>
+      <strong>{projects.length}</strong>
+      <i className="bi bi-kanban" />
+    </div>
+  </div>
+
+  <div className="col-sm-6 col-xl-2">
+    <div className="admin-project-stat">
+      <span>Today Total Tasks</span>
+      <strong>{todayTotalTasks}</strong>
+      <i className="bi bi-list-check" />
+    </div>
+  </div>
+
+  <div className="col-sm-6 col-xl-2">
+    <div className="admin-project-stat">
+      <span>Today Pending Tasks</span>
+      <strong>{todayPendingTasks}</strong>
+      <i className="bi bi-hourglass-split" />
+    </div>
+  </div>
+
+  <div className="col-sm-6 col-xl-2">
+  <div className="admin-project-stat">
+    <span>Today In Progress Tasks</span>
+    <strong>{todayInProgressTasks}</strong>
+    <i className="bi bi-hourglass-split" />
+  </div>
+</div>
+
+  <div className="col-sm-6 col-xl-2">
+    <div className="admin-project-stat">
+      <span>Today Completed Tasks</span>
+      <strong>{todayCompletedTasks}</strong>
+      <i className="bi bi-check2-circle" />
+    </div>
+  </div>
+</div>
 
       <div className="admin-project-panel">
         <div className="admin-project-toolbar d-flex flex-wrap justify-content-between align-items-center gap-3">
@@ -850,7 +1072,7 @@ const handleDeleteProject = async (project) => {
     <div className="row g-3">
 
       {/* Project Name */}
-      <div className="col-md-6">
+      <div className="col-md-4">
         <label className="form-label">Project Name *</label>
         <input
           className="form-control"
@@ -862,73 +1084,72 @@ const handleDeleteProject = async (project) => {
         />
       </div>
 
-      {/* REQUIREMENT CATEGORY */}
-<div className="mb-3 col-md-6">
-  <label className="form-label">Requirement Category</label>
+ <div className="col-md-4">
+    <label className="form-label">Requirement Category</label>
 
-  <select
-    name="requirementCategory"
-    className="form-select"
-    value={projectForm.requirementCategory}
-    onChange={handleRequirementChange}
-  >
-    <option value="">Select Requirement Category</option>
-    <option value="Website Development">Website Development</option>
-    <option value="Posters">Posters</option>
-    <option value="Video Editing">Video Editing</option>
-    <option value="Wireframes">Wireframes</option>
-    <option value="Digital Marketing">Digital Marketing</option>
-  </select>
-</div>
+    <select
+      name="requirementCategory"
+      className="form-select"
+      value={projectForm.requirementCategory}
+      onChange={handleRequirementChange}
+    >
+      <option value="">Select Requirement Category</option>
+      <option value="Website Development">Website Development</option>
+      <option value="Posters">Posters</option>
+      <option value="Video Editing">Video Editing</option>
+      <option value="Wireframes">Wireframes</option>
+      <option value="Digital Marketing">Digital Marketing</option>
+    </select>
+  </div>
+
+  {/* Website Type - appears beside Requirement Category */}
+  {projectForm.requirementCategory === "Website Development" && (
+    <div className="col-md-4">
+      <label className="form-label">Website Type *</label>
+
+      <select
+        className="form-select"
+        value={projectForm.websiteType}
+        onChange={handleWebsiteTypeChange}
+        required
+      >
+        <option value="">Select Website Type</option>
+        <option value="Static Website">Static Website</option>
+        <option value="Dynamic Website">Dynamic Website</option>
+      </select>
+    </div>
+  )}
 
 {/* TECHNOLOGY SELECTION */}
 {projectForm.requirementCategory && (
-  <div className="technology-selection mt-4">
+  <div className="col-12 technology-selection mt-3">
 
     <h5 className="technology-selection-title">
       Technology Selection
     </h5>
 
-    {/* WEBSITE DEVELOPMENT */}
-    {projectForm.requirementCategory === "Website Development" && (
+    {/* STATIC WEBSITE - FRONTEND ONLY */}
+    {projectForm.websiteType === "Static Website" && (
       <div className="row g-3">
 
         <div className="col-md-4">
           <div className="technology-card">
-            <h6>Frontend</h6>
-            <label className="form-check">
-              <input
-                type="checkbox"
-                className="form-check-input"
-                checked={projectForm.frontendTechnology === "React"}
-                onChange={(e) =>
-                  setProjectForm((prev) => ({
-                    ...prev,
-                    frontendTechnology: e.target.checked ? "React" : "",
-                  }))
-                }
-              />
-              <span className="form-check-label">React</span>
-            </label>
-          </div>
-        </div>
+            <h6>Frontend Technologies</h6>
 
-        <div className="col-md-4">
-          <div className="technology-card">
-            <h6>Backend</h6>
-
-            {["Node.js", "PHP", "Python"].map((tech) => (
+            {[
+              "HTML",
+              "CSS",
+              "JavaScript",
+              "Bootstrap",
+              "Tailwind CSS"
+            ].map((tech) => (
               <label className="form-check" key={tech}>
                 <input
                   type="checkbox"
                   className="form-check-input"
-                  checked={projectForm.backendTechnology === tech}
-                  onChange={(e) =>
-                    setProjectForm((prev) => ({
-                      ...prev,
-                      backendTechnology: e.target.checked ? tech : "",
-                    }))
-                  }
+                  value={tech}
+                  checked={projectForm.technologies.includes(tech)}
+                  onChange={handleOtherTechnologyChange}
                 />
                 <span className="form-check-label">{tech}</span>
               </label>
@@ -936,23 +1157,85 @@ const handleDeleteProject = async (project) => {
           </div>
         </div>
 
+      </div>
+    )}
+    {/* DYNAMIC WEBSITE - FRONTEND, BACKEND AND DATABASE */}
+    {projectForm.websiteType === "Dynamic Website" && (
+      <div className="row g-3">
+
+        {/* FRONTEND */}
         <div className="col-md-4">
           <div className="technology-card">
-            <h6>Database</h6>
-            <label className="form-check">
-              <input
-                type="checkbox"
-                className="form-check-input"
-                checked={projectForm.databaseTechnology === "MySQL"}
-                onChange={(e) =>
-                  setProjectForm((prev) => ({
-                    ...prev,
-                    databaseTechnology: e.target.checked ? "MySQL" : "",
-                  }))
-                }
-              />
-              <span className="form-check-label">MySQL</span>
-            </label>
+            <h6>Frontend Technologies</h6>
+
+            {[
+              "React.js",
+              "HTML",
+              "CSS",
+              "JavaScript",
+              "Bootstrap",
+              "Tailwind CSS"
+            ].map((tech) => (
+              <label className="form-check" key={tech}>
+                <input
+                  type="checkbox"
+                  className="form-check-input"
+                  value={tech}
+                  checked={projectForm.technologies.includes(tech)}
+                  onChange={handleOtherTechnologyChange}
+                />
+                <span className="form-check-label">{tech}</span>
+              </label>
+            ))}
+          </div>
+        </div>
+
+        {/* BACKEND */}
+        <div className="col-md-4">
+          <div className="technology-card">
+            <h6>Backend Technologies</h6>
+
+            {[
+              "Node.js",
+              "Express.js",
+              "PHP",
+              "Python"
+            ].map((tech) => (
+              <label className="form-check" key={tech}>
+                <input
+                  type="checkbox"
+                  className="form-check-input"
+                  value={tech}
+                  checked={projectForm.technologies.includes(tech)}
+                  onChange={handleOtherTechnologyChange}
+                />
+                <span className="form-check-label">{tech}</span>
+              </label>
+            ))}
+          </div>
+        </div>
+
+        {/* DATABASE */}
+        <div className="col-md-4">
+          <div className="technology-card">
+            <h6>Database Technologies</h6>
+
+            {[
+              "MySQL",
+              "MongoDB",
+              "PostgreSQL"
+            ].map((tech) => (
+              <label className="form-check" key={tech}>
+                <input
+                  type="checkbox"
+                  className="form-check-input"
+                  value={tech}
+                  checked={projectForm.technologies.includes(tech)}
+                  onChange={handleOtherTechnologyChange}
+                />
+                <span className="form-check-label">{tech}</span>
+              </label>
+            ))}
           </div>
         </div>
 
@@ -965,7 +1248,8 @@ const handleDeleteProject = async (project) => {
       { category: "Video Editing", title: "Video Editing", technology: "Adobe Premiere Pro" },
       { category: "Wireframes", title: "Wireframe Designing", technology: "Figma" },
       { category: "Digital Marketing", title: "Digital Marketing", technology: "Making Ads" },
-    ].filter((item) => item.category === projectForm.requirementCategory)
+    ]
+      .filter((item) => item.category === projectForm.requirementCategory)
       .map((item) => (
         <div className="row g-3" key={item.category}>
           <div className="col-md-4">
@@ -1153,11 +1437,25 @@ const handleDeleteProject = async (project) => {
               {selectedEmployee && (
                 <div className="col-12">
                   <div className="admin-project-employee-preview">
-                    <i className="bi bi-person-badge" />
+                    {/* <i className="bi bi-person-badge" /> */}
                     <div>
-                      <strong>{selectedEmployee.name}</strong>
-                      <span>Employee ID: {getEmployeeCode(selectedEmployee)} · Record ID: {selectedEmployee.id}</span>
-                    </div>
+                      {/* <strong>{selectedEmployee.name}</strong> */}
+{selectedEmployee && (
+  <div className="col-12">
+    <div className="admin-project-employee-preview">
+      <i className="bi bi-person-badge" />
+      <div>
+        <strong>{selectedEmployee.name}</strong>
+        <span>
+          Employee Code: {getEmployeeCode(selectedEmployee)}
+          {selectedEmployee.designation
+            ? ` · ${selectedEmployee.designation}`
+            : ""}
+        </span>
+      </div>
+    </div>
+  </div>
+)}                    </div>
                   </div>
                 </div>
               )}
@@ -1169,6 +1467,23 @@ const handleDeleteProject = async (project) => {
                 <label className="form-label">Deadline *</label>
                 <input type="date" className="form-control" name="deadline" min={new Date().toISOString().slice(0, 10)} value={taskForm.deadline} onChange={handleTaskChange} required />
               </div>
+              <div className="col-md-6">
+  <label className="form-label">
+    Estimated Hours *
+  </label>
+
+  <input
+    type="number"
+    name="estimatedHours"
+    className="form-control"
+    min="0.25"
+    step="0.25"
+    value={taskForm.estimatedHours}
+    onChange={handleTaskChange}
+    placeholder="e.g. 8"
+    required
+  />
+</div>
               <div className="col-md-6">
                 <label className="form-label">Task Status</label>
                 <select className="form-select" name="status" value={taskForm.status} onChange={handleTaskChange}>
@@ -1409,6 +1724,65 @@ const handleDeleteProject = async (project) => {
             </section>
           </div>
         )}
+
+        {/* Task Screenshot Preview Modal */}
+{screenshotPreview && (
+        <div className="admin-task-screenshot-backdrop" onClick={closeScreenshotPreview}>
+          <section className="admin-task-screenshot-modal" role="dialog" aria-modal="true"
+            aria-label="Task screenshot gallery" onClick={(event) => event.stopPropagation()}>
+            <header className="admin-task-screenshot-header">
+              <div>
+                <span className="admin-task-screenshot-eyebrow">TASK SUBMISSION</span>
+                <h5>{screenshotPreview.fileName}</h5>
+                <small>Image {screenshotIndex + 1} of {screenshotGallery.length}</small>
+              </div>
+              <button type="button" className="admin-task-screenshot-close"
+                onClick={closeScreenshotPreview} aria-label="Close screenshot gallery">
+                <i className="bi bi-x-lg" />
+              </button>
+            </header>
+            <div className="admin-task-screenshot-toolbar">
+              <button type="button" className="admin-task-gallery-btn"
+                disabled={screenshotIndex === 0 || screenshotLoading}
+                onClick={() => navigateTaskScreenshot(-1)}>
+                <i className="bi bi-chevron-left" /> Previous
+              </button>
+              <div className="admin-task-zoom-group">
+                <button type="button" className="admin-task-gallery-btn"
+                  disabled={screenshotZoom <= 0.5}
+                  onClick={() => setScreenshotZoom((v) => Math.max(0.5, +(v - 0.25).toFixed(2)))}>
+                  <i className="bi bi-dash-lg" />
+                </button>
+                <span>{Math.round(screenshotZoom * 100)}%</span>
+                <button type="button" className="admin-task-gallery-btn"
+                  disabled={screenshotZoom >= 3}
+                  onClick={() => setScreenshotZoom((v) => Math.min(3, +(v + 0.25).toFixed(2)))}>
+                  <i className="bi bi-plus-lg" />
+                </button>
+                <button type="button" className="admin-task-gallery-btn reset"
+                  onClick={() => setScreenshotZoom(1)}>Reset</button>
+              </div>
+              <button type="button" className="admin-task-gallery-btn"
+                disabled={screenshotIndex >= screenshotGallery.length - 1 || screenshotLoading}
+                onClick={() => navigateTaskScreenshot(1)}>
+                Next <i className="bi bi-chevron-right" />
+              </button>
+            </div>
+            <div className="admin-task-screenshot-stage">
+              {screenshotLoading ? (
+                <div className="admin-task-gallery-loading">
+                  <span className="spinner-border spinner-border-sm text-info" />
+                  <span>Loading screenshot...</span>
+                </div>
+              ) : (
+                <img src={screenshotPreview.url} alt={screenshotPreview.fileName}
+                  className="admin-task-screenshot-preview-image"
+                  style={{ transform: `scale(${screenshotZoom})` }} />
+              )}
+            </div>
+          </section>
+        </div>
+      )}
       </div>
     </section>
 
