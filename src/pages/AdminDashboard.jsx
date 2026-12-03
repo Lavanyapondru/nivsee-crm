@@ -4,6 +4,8 @@ import { Link, useNavigate, useOutletContext } from "react-router-dom";
 import { api } from "../services/api";
 import AdminLeave from "../components/AdminLeave";
 import AdminProjectsTasks from "../components/AdminProjectsTasks";
+import AdminReports from "../components/AdminReports";
+import LeavesReports from "../components/AdminReports/LeavesReports";
 import Swal from "sweetalert2";
 import {
   useParams,
@@ -151,6 +153,7 @@ function AdminDashboard() {
   // Receive the selected sidebar module from AdminLayout
   const { activeModule, setActiveModule } = useOutletContext();
   const [employees, setEmployees] = useState([]);
+  const [employeeStatusFilter, setEmployeeStatusFilter] = useState(null);
   const [showForm, setShowForm] = useState(false);
   // Track whether the form is in edit mode
 const [isEditMode, setIsEditMode] = useState(false);
@@ -167,7 +170,7 @@ const [selectedEmployee, setSelectedEmployee] = useState(null);
   const [attendanceError, setAttendanceError] = useState("");
   const [attendanceSearch, setAttendanceSearch] = useState("");
   const [historyDate, setHistoryDate] = useState("");
-
+const [attendanceCardFilter, setAttendanceCardFilter] = useState(null);
 const [form, setForm] = useState({
     employeeId: "",
     name: "",
@@ -497,29 +500,227 @@ const handleToggleEmployeeStatus = async (employee) => {
           </div>
 
           {/* Dashboard Module */}
-          {activeModule === "Dashboard" && (
-            <div className="row g-3">
-              <div className="col-md-4">
-                <div className="admin-card p-4">
-                  <i className="bi bi-people fs-2 text-primary"></i>
-                  <h3 className="mt-3">{employees.length}</h3>
-                  <p className="text-light mb-0">Total Employees</p>
-                </div>
-              </div>
+        
+{/* Dashboard Module */}
+{activeModule === "Dashboard" && (() => {
+  const activeEmployees = employees.filter(
+    (employee) =>
+      String(employee.status || "").toLowerCase() === "active"
+  );
 
-              <div className="col-md-4">
-                <div className="admin-card p-4">
-                  <i className="bi bi-person-check fs-2 text-success"></i>
-                  <h3 className="mt-3">
-                    {employees.filter(
-                      (employee) => employee.status === "active"
-                    ).length}
-                  </h3>
-                  <p className="text-light mb-0">Active Employees</p>
-                </div>
-              </div>
+  const inactiveEmployees = employees.filter(
+    (employee) =>
+      String(employee.status || "").toLowerCase() === "inactive"
+  );
+
+  const filteredEmployees =
+    employeeStatusFilter === "active"
+      ? activeEmployees
+      : employeeStatusFilter === "inactive"
+        ? inactiveEmployees
+        : employees;
+
+  const selectedTitle =
+    employeeStatusFilter === "active"
+      ? "Active Employees"
+      : employeeStatusFilter === "inactive"
+        ? "Inactive Employees"
+        : "All Employees";
+
+  const employeeColumns = [
+    {
+      accessorKey: "employeeCode",
+      header: "Employee Code",
+      Cell: ({ row }) =>
+        row.original.employeeCode ||
+        row.original.employeeId ||
+        "--",
+    },
+    {
+      accessorKey: "name",
+      header: "Employee Name",
+    },
+    {
+      accessorKey: "email",
+      header: "Email",
+    },
+    {
+      accessorKey: "department",
+      header: "Department",
+    },
+    {
+      accessorKey: "designation",
+      header: "Designation",
+    },
+    {
+      accessorKey: "status",
+      header: "Status",
+      Cell: ({ cell }) => {
+        const status = String(cell.getValue() || "Unknown");
+
+        return (
+          <span
+            className={
+              status.toLowerCase() === "active"
+                ? "admin-status-active"
+                : "admin-status-inactive"
+            }
+          >
+            {status}
+          </span>
+        );
+      },
+    },
+  ];
+
+  return (
+    <>
+      {/* Employee Statistics */}
+      <div className="row g-3 mb-4">
+
+        {/* Total Employees */}
+        <div className="col-md-4">
+          <button
+            type="button"
+            className="admin-card dashboard-stat-card p-4 w-100 text-start"
+            onClick={() => setEmployeeStatusFilter("all")}
+          >
+            <i className="bi bi-people fs-2 text-primary"></i>
+
+            <h3 className="mt-3">{employees.length}</h3>
+
+            <p className="text-light mb-0">
+              Total Employees
+            </p>
+          </button>
+        </div>
+
+        {/* Active Employees */}
+        <div className="col-md-4">
+          <button
+            type="button"
+            className="admin-card dashboard-stat-card p-4 w-100 text-start"
+            onClick={() => setEmployeeStatusFilter("active")}
+          >
+            <i className="bi bi-person-check fs-2 text-success"></i>
+
+            <h3 className="mt-3">
+              {activeEmployees.length}
+            </h3>
+
+            <p className="text-light mb-0">
+              Active Employees
+            </p>
+          </button>
+        </div>
+
+        {/* Inactive Employees */}
+        <div className="col-md-4">
+          <button
+            type="button"
+            className="admin-card dashboard-stat-card p-4 w-100 text-start"
+            onClick={() => setEmployeeStatusFilter("inactive")}
+          >
+            <i className="bi bi-person-x fs-2 text-danger"></i>
+
+            <h3 className="mt-3">
+              {inactiveEmployees.length}
+            </h3>
+
+            <p className="text-light mb-0">
+              Inactive Employees
+            </p>
+          </button>
+        </div>
+
+      </div>
+
+      {/* Employee Table - Appears after selecting a card */}
+      {employeeStatusFilter !== null && (
+        <div className="admin-card p-3 p-md-4">
+
+          <div className="d-flex justify-content-between align-items-center mb-3">
+            <div>
+              <h5 className="fw-bold mb-1">
+                {selectedTitle}
+              </h5>
+
+              <p className="admin-muted small mb-0">
+                Showing {filteredEmployees.length} employee records.
+              </p>
             </div>
+
+            <button
+              type="button"
+              className="btn admin-outline-btn"
+              onClick={() => setEmployeeStatusFilter(null)}
+            >
+              Close
+            </button>
+          </div>
+
+          {filteredEmployees.length === 0 ? (
+            <p className="admin-muted mb-0">
+              No employees found in this category.
+            </p>
+          ) : (
+            <MaterialReactTable
+              columns={employeeColumns}
+              data={filteredEmployees}
+              enableSorting
+              enableColumnFilters
+              enablePagination
+              enableGlobalFilter
+              initialState={{
+                pagination: {
+                  pageSize: 5,
+                  pageIndex: 0,
+                },
+              }}
+              muiTablePaperProps={{
+                className: "admin-mrt-paper",
+                sx: {
+                  backgroundColor: "var(--navy-light)",
+                  color: "var(--white)",
+                  border: "1px solid rgba(89, 242, 254, 0.15)",
+                  borderRadius: "12px",
+                  boxShadow: "none",
+                  overflow: "hidden",
+                },
+              }}
+              muiTableHeadCellProps={{
+                sx: {
+                  backgroundColor: "var(--navy)",
+                  color: "var(--cyan)",
+                  fontWeight: 700,
+                  whiteSpace: "nowrap",
+                },
+              }}
+              muiTableBodyCellProps={{
+                sx: {
+                  backgroundColor: "var(--navy-light)",
+                  color: "var(--white)",
+                  borderBottom: "1px solid rgba(165, 186, 200, 0.15)",
+                  whiteSpace: "nowrap",
+                },
+              }}
+              muiTableBodyRowProps={{
+                sx: {
+                  "&:hover td": {
+                    backgroundColor: "var(--teal)",
+                    color: "var(--white)",
+                  },
+                },
+              }}
+            />
           )}
+
+        </div>
+      )}
+    </>
+  );
+})()}
+
 
           {/* Employee Module */}
           {activeModule === "Employees" && (
@@ -1050,10 +1251,60 @@ const handleToggleEmployeeStatus = async (employee) => {
                 ].some((value) => String(value || "").toLowerCase().includes(search));
               })
               .sort((a, b) => `${b.date}-${b.checkIn}`.localeCompare(`${a.date}-${a.checkIn}`));
+const checkedInCount = todayRows.filter(
+  ({ record }) => Boolean(record?.checkIn)
+).length;
 
-            const checkedInCount = todayRecords.length;
-            const workingCount = todayRecords.filter((record) => !record.checkOut).length;
-            const completedCount = todayRecords.filter((record) => Boolean(record.checkOut)).length;
+const completedCount = todayRecords.filter(
+  (record) => Boolean(record.checkOut)
+).length;
+
+// Active employees who have no attendance record today.
+const missedCheckInEmployees = employees.filter((employee) => {
+  const isActive =
+    String(employee.status || "").toLowerCase() === "active";
+
+  const hasCheckedIn = todayRecords.some((record) =>
+    attendanceBelongsToEmployee(record, employee)
+  );
+
+  return isActive && !hasCheckedIn;
+});
+
+const attendanceCardEmployees = employees.filter((employee) => {
+  const record = todayRecords.find((item) =>
+    attendanceBelongsToEmployee(item, employee)
+  );
+
+  switch (attendanceCardFilter) {
+    case "checkedIn":
+      return Boolean(record?.checkIn);
+
+    case "missed":
+      return (
+        String(employee.status || "").toLowerCase() === "active" &&
+        !record
+      );
+
+    case "checkedOut":
+      return Boolean(record?.checkIn && record?.checkOut);
+
+    case "all":
+      return true;
+
+    default:
+      return false;
+  }
+});
+
+const attendanceCardTitle = {
+  all: "All Employees",
+  checkedIn: "Employees Checked In Today",
+  missed: "Employees Who Missed Check-in",
+  checkedOut: "Employees Checked Out Today",
+};
+
+const missedCheckInCount = missedCheckInEmployees.length;
 
             return (
               <div className="admin-attendance-module">
@@ -1067,32 +1318,175 @@ const handleToggleEmployeeStatus = async (employee) => {
                  
                 </div>
 
-                <div className="row g-3 mb-4">
-                  <div className="col-sm-6 col-xl-3">
-                    <div className="admin-card admin-attendance-stat p-3">
-                      <span className="admin-muted small">Total Employees</span>
-                      <h3 className="mb-0 mt-2">{employees.length}</h3>
-                    </div>
-                  </div>
-                  <div className="col-sm-6 col-xl-3">
-                    <div className="admin-card admin-attendance-stat p-3">
-                      <span className="admin-muted small">Checked In Today</span>
-                      <h3 className="mb-0 mt-2">{checkedInCount}</h3>
-                    </div>
-                  </div>
-                  <div className="col-sm-6 col-xl-3">
-                    <div className="admin-card admin-attendance-stat p-3">
-                      <span className="admin-muted small">Currently Working</span>
-                      <h3 className="mb-0 mt-2">{workingCount}</h3>
-                    </div>
-                  </div>
-                  <div className="col-sm-6 col-xl-3">
-                    <div className="admin-card admin-attendance-stat p-3">
-                      <span className="admin-muted small">Checked Out Today</span>
-                      <h3 className="mb-0 mt-2">{completedCount}</h3>
-                    </div>
-                  </div>
-                </div>
+               
+
+<div className="row g-3 mb-4">
+
+  {/* Total Employees */}
+  <div className="col-sm-6 col-xl-3">
+    <button
+      type="button"
+      className="admin-card admin-attendance-stat p-3 w-100 text-start"
+      onClick={() => setAttendanceCardFilter("all")}
+    >
+      <span className="admin-muted small">Total Employees</span>
+      <h3 className="mb-0 mt-2">{employees.length}</h3>
+      <small className="admin-muted">Click to view employees</small>
+    </button>
+  </div>
+
+  {/* Checked In Today */}
+  <div className="col-sm-6 col-xl-3">
+    <button
+      type="button"
+      className="admin-card admin-attendance-stat p-3 w-100 text-start"
+      onClick={() => setAttendanceCardFilter("checkedIn")}
+    >
+      <span className="admin-muted small">Checked In Today</span>
+      <h3 className="mb-0 mt-2">{checkedInCount}</h3>
+      <small className="admin-muted">Click to view employees</small>
+    </button>
+  </div>
+
+  {/* Missed Check-in */}
+  <div className="col-sm-6 col-xl-3">
+    <button
+      type="button"
+      className="admin-card admin-attendance-stat p-3 w-100 text-start"
+      onClick={() => setAttendanceCardFilter("missed")}
+    >
+      <span className="admin-muted small">Missed Check-in</span>
+      <h3 className="mb-0 mt-2 text-danger">{missedCheckInCount}</h3>
+      <small className="admin-muted">Click to view employees</small>
+    </button>
+  </div>
+
+  {/* Checked Out Today */}
+  <div className="col-sm-6 col-xl-3">
+    <button
+      type="button"
+      className="admin-card admin-attendance-stat p-3 w-100 text-start"
+      onClick={() => setAttendanceCardFilter("checkedOut")}
+    >
+      <span className="admin-muted small">Checked Out Today</span>
+      <h3 className="mb-0 mt-2">{completedCount}</h3>
+      <small className="admin-muted">Click to view employees</small>
+    </button>
+  </div>
+
+</div>
+
+
+
+{/* Attendance Card Employee Details */}
+{attendanceCardFilter !== null && (
+  <div className="admin-card p-3 p-md-4 mb-4">
+
+    <div className="d-flex justify-content-between align-items-center mb-3">
+      <div>
+        <h5 className="fw-bold mb-1">
+          {attendanceCardTitle[attendanceCardFilter]}
+        </h5>
+        <p className="admin-muted small mb-0">
+          {attendanceCardEmployees.length} employee records found.
+        </p>
+      </div>
+
+      <button
+        type="button"
+        className="btn admin-outline-btn"
+        onClick={() => setAttendanceCardFilter(null)}
+      >
+        Close
+      </button>
+    </div>
+
+    {attendanceCardEmployees.length === 0 ? (
+      <p className="admin-muted mb-0">
+        No employee records found.
+      </p>
+    ) : (
+      <MaterialReactTable
+        columns={[
+          {
+            accessorKey: "employeeCode",
+            header: "Employee Code",
+            Cell: ({ row, cell }) => (
+              <Link
+                to={`/admin/employees/${row.original.id}?tab=Attendance`}
+                className="employee-id-link"
+              >
+                {cell.getValue()}
+              </Link>
+            ),
+          },
+          { accessorKey: "name", header: "Employee Name" },
+          { accessorKey: "email", header: "Email" },
+          { accessorKey: "department", header: "Department" },
+          { accessorKey: "designation", header: "Designation" },
+          {
+            accessorKey: "checkIn",
+            header: "Check-in",
+          },
+          {
+            accessorKey: "checkOut",
+            header: "Check-out",
+          },
+          {
+            accessorKey: "status",
+            header: "Employee Status",
+          },
+        ]}
+        data={attendanceCardEmployees.map((employee) => {
+          const record = todayRecords.find((item) =>
+            attendanceBelongsToEmployee(item, employee)
+          );
+
+          return {
+            id: employee.id,
+            employeeCode:
+              employee.employeeDetails?.employeeId ||
+              employee.employeeDetails?.employeeCode ||
+              employee.employeeId ||
+              employee.employeeCode ||
+              employee.code ||
+              "--",
+            name: employee.name || "--",
+            email: employee.email || "--",
+            department: employee.department || "--",
+            designation: employee.designation || "--",
+            checkIn: record
+              ? formatAttendanceTime(record.checkIn, record.checkInTime)
+              : "--",
+            checkOut: record
+              ? formatAttendanceTime(record.checkOut, record.checkOutTime)
+              : "--",
+            status: employee.status || "--",
+          };
+        })}
+        getRowId={(row) => String(row.id)}
+        enableSorting
+        enableColumnFilters
+        enablePagination
+        enableGlobalFilter
+        initialState={{
+          pagination: { pageSize: 5, pageIndex: 0 },
+        }}
+        muiTablePaperProps={{
+          className: "admin-mrt-paper",
+          sx: {
+            backgroundColor: "var(--navy-light)",
+            color: "var(--white)",
+            border: "1px solid rgba(89, 242, 254, 0.15)",
+            borderRadius: "12px",
+            boxShadow: "none",
+            overflow: "hidden",
+          },
+        }}
+      />
+    )}
+  </div>
+)}
 
 {/* ==========================================
     TODAY'S EMPLOYEE ATTENDANCE
@@ -1596,6 +1990,11 @@ data={todayRows.map(({ employee, record }) => ({
   />
 )}
 
+{/* Admin Reports Module */}
+{activeModule === "Reports" && <AdminReports />}
+
+{activeModule === "Leaves Reports" && <LeavesReports />}
+
 {/* Other modules - to be developed */}
 {![
   "Dashboard",
@@ -1603,7 +2002,8 @@ data={todayRows.map(({ employee, record }) => ({
   "Attendance",
   "Leaves",
   "Projects",
-  "Tasks"
+  "Tasks",
+  "Reports"
 ].includes(activeModule) && (
   <div className="card border-0 shadow-sm p-5 text-center">
     <i className="bi bi-tools fs-1 text-primary"></i>
@@ -1613,7 +2013,6 @@ data={todayRows.map(({ employee, record }) => ({
     </p>
   </div>
 )}
-
 
 
     </div>

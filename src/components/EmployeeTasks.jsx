@@ -50,6 +50,8 @@ const [historyFrom, setHistoryFrom] = useState("");
 const [historyTo, setHistoryTo] = useState("");
   // Task completion screenshots
 const [screenshots, setScreenshots] = useState({});
+const [taskAttachments, setTaskAttachments] = useState({});
+const [attachmentLoadingTaskId, setAttachmentLoadingTaskId] = useState(null);
 
   const loadTasks = async () => {
     try {
@@ -157,7 +159,47 @@ const handleScreenshotChange = (taskId, files) => {
   }));
 };
 
+// Load screenshot details for a completed task
+const handleLoadTaskAttachments = async (taskId) => {
+  try {
+    setAttachmentLoadingTaskId(taskId);
 
+    const attachments = await api.getMyTaskAttachments(taskId);
+
+    setTaskAttachments((previous) => ({
+      ...previous,
+      [taskId]: attachments,
+    }));
+  } catch (err) {
+    setError(err.message || "Unable to load task screenshots.");
+  } finally {
+    setAttachmentLoadingTaskId(null);
+  }
+};
+
+// Open an uploaded screenshot
+const handleViewTaskScreenshot = async (attachment) => {
+  // Open a blank tab immediately from the button click
+  const newWindow = window.open("about:blank", "_blank");
+
+  if (!newWindow) {
+    setError("Please allow pop-ups to view screenshots.");
+    return;
+  }
+
+  try {
+    const blob = await api.viewMyTaskAttachment(attachment.id);
+    const imageUrl = URL.createObjectURL(blob);
+
+    newWindow.location.href = imageUrl;
+
+    // Release the temporary browser URL later
+    setTimeout(() => URL.revokeObjectURL(imageUrl), 60000);
+  } catch (err) {
+    newWindow.close();
+    setError(err.message || "Unable to open screenshot.");
+  }
+};
   const updateTaskInTable = (updatedTask) => {
     const mappedTask = mapTask(updatedTask);
 
@@ -239,199 +281,309 @@ const handleScreenshotChange = (taskId, files) => {
     }
   };
 
-  const columns = [
-    {
-      accessorKey: "assignedAt",
-      header: "Date",
-      size: 130,
-      Cell: ({ cell }) => {
-        const date = cell.getValue();
 
-        return date
-          ? new Date(date).toLocaleDateString("en-IN", {
-              day: "2-digit",
-              month: "short",
-              year: "numeric",
-            })
-          : "Not specified";
-      },
-    },
-    {
-      accessorKey: "taskName",
-      header: "Task Details",
-      size: 240,
-      Cell: ({ row }) => (
-        <div className="employee-mrt-task-details">
-          <strong>{row.original.taskName}</strong>
-          <p>{row.original.description || "No description provided."}</p>
-        </div>
-      ),
-    },
-    {
-      accessorKey: "projectName",
-      header: "Project",
-      size: 150,
-      Cell: ({ cell }) => cell.getValue() || "N/A",
-    },
-    {
-      accessorKey: "deadline",
-      header: "Deadline",
-      size: 120,
-      Cell: ({ cell }) => {
-        const value = cell.getValue();
-        return value
-          ? String(value).slice(0, 10)
-          : "Not specified";
-      },
-    },
-    {
-      accessorKey: "status",
-      header: "Status",
-      size: 140,
-      Cell: ({ cell }) => {
-        const status = cell.getValue() || "Pending";
+const columns = [
+  // 1. DATE
+ {
+  accessorKey: "assignedAt",
+  header: "Assigned Date & Time",
+  size: 190,
+  Cell: ({ cell }) => {
+    const value = cell.getValue();
 
-        return (
-          <span className={`employee-task-status status-${getStatusClass(status)}`}>
-            {status}
-          </span>
-        );
-      },
-    },
-   {
-  id: "employeeMessage",
-  header: "Work Update",
-  size: 280,
+    return value
+      ? new Date(value).toLocaleString("en-IN", {
+          day: "2-digit",
+          month: "short",
+          year: "numeric",
+          hour: "2-digit",
+          minute: "2-digit",
+          hour12: true,
+        })
+      : "Not specified";
+  },
+},
 
+  // 2. TASK DETAILS
+  {
+    accessorKey: "taskName",
+    header: "Task Details",
+    size: 240,
+    Cell: ({ row }) => (
+      <div className="employee-mrt-task-details">
+        <strong>{row.original.taskName}</strong>
+        <p>{row.original.description || "No description provided."}</p>
+      </div>
+    ),
+  },
+
+  // 3. PROJECT
+  {
+    accessorKey: "projectName",
+    header: "Project",
+    size: 150,
+    Cell: ({ cell }) => cell.getValue() || "N/A",
+  },
+
+  // 4. DEADLINE
+  {
+    accessorKey: "deadline",
+    header: "Deadline",
+    size: 120,
+    Cell: ({ cell }) => {
+      const value = cell.getValue();
+      return value ? String(value).slice(0, 10) : "Not specified";
+    },
+  },
+
+  // 5. ESTIMATED HOURS
+{
+  id: "estimatedHours",
+  header: "Estimated Hours",
+  size: 130,
+  accessorFn: (row) =>
+    row.estimated_hours ?? row.estimatedHours ?? null,
+  Cell: ({ cell }) => {
+    const hours = Number(cell.getValue());
+
+    return Number.isFinite(hours) && hours > 0
+      ? `${hours}h`
+      : "--";
+  },
+},
+
+// 6. ACTUAL TIME
+{
+  id: "actualTime",
+  header: "Actual Time",
+  size: 130,
+  accessorFn: (row) =>
+    row.time_spent_seconds ?? row.total_time_seconds ?? 0,
+  Cell: ({ cell }) => {
+    const seconds = Number(cell.getValue());
+
+    if (!seconds) return "--";
+
+    const hours = Math.floor(seconds / 3600);
+    const minutes = Math.floor((seconds % 3600) / 60);
+
+    return `${hours}h ${minutes}m`;
+  },
+},
+
+{
+  id: "submittedAt",
+  header: "Submitted Date & Time",
+  size: 190,
+  accessorFn: (row) =>
+    row.employee_submitted_at || row.employeeSubmittedAt || null,
+  Cell: ({ cell }) => {
+    const value = cell.getValue();
+
+    return value
+      ? new Date(value).toLocaleString("en-IN", {
+          day: "2-digit",
+          month: "short",
+          year: "numeric",
+          hour: "2-digit",
+          minute: "2-digit",
+          hour12: true,
+        })
+      : "--";
+  },
+},
+
+{
+  id: "screenshots",
+  header: "Screenshots",
+  size: 180,
+  enableSorting: false,
   Cell: ({ row }) => {
     const task = row.original;
-    const isCompleted = task.status === "Completed";
+    const attachments = taskAttachments[task.id] || [];
+    const isLoading = attachmentLoadingTaskId === task.id;
 
     return (
-      <div className="employee-task-work-update">
+      <div className="employee-task-history-screenshots">
+        <button
+          type="button"
+          className="employee-task-screenshot-view"
+          disabled={isLoading}
+          onClick={() => handleLoadTaskAttachments(task.id)}
+        >
+          {isLoading ? "Loading..." : "Load Screenshots"}
+        </button>
 
-        {/* Employee work description */}
-        <textarea
-          className="employee-task-message"
-          rows="3"
-          placeholder="Describe your work progress..."
-          value={drafts[task.id]?.message || ""}
-          disabled={isCompleted}
-          onChange={(e) =>
-            handleMessageChange(task.id, e.target.value)
-          }
-        />
+        {attachments.length > 0 && (
+          <div className="employee-task-screenshot-list">
+            {attachments.map((attachment) => (
+              <button
+                type="button"
+                key={attachment.id}
+                onClick={() => handleViewTaskScreenshot(attachment)}
+              >
+                View {attachment.file_name}
+              </button>
+            ))}
+          </div>
+        )}
 
-        {/* Task screenshot upload */}
-        <div className="employee-task-screenshot-upload">
-
-          <label htmlFor={`screenshots-${task.id}`}>
-            Upload Task Screenshots *
-          </label>
-
-          <input
-            id={`screenshots-${task.id}`}
-            type="file"
-            accept="image/jpeg,image/png,image/webp"
-            multiple
-            disabled={isCompleted}
-            onChange={(e) =>
-              handleScreenshotChange(task.id, e.target.files)
-            }
-          />
-
-          <small>
-            Required: At least 1 screenshot. Maximum 5 images, 5 MB each.
-          </small>
-
-          {/* Selected screenshot names */}
-          {screenshots[task.id]?.length > 0 && (
-            <div className="employee-task-selected-files">
-              {screenshots[task.id].map((file, index) => (
-                <p key={`${file.name}-${index}`}>
-                  <span>📷</span> {file.name}
-                </p>
-              ))}
-            </div>
-          )}
-
-        </div>
-
+        {taskAttachments[task.id]?.length === 0 && (
+          <small>No screenshots uploaded</small>
+        )}
       </div>
     );
   },
 },
-    {
-      id: "action",
-      header: "Action",
-      size: 150,
-      enableSorting: false,
-      enableColumnFilter: false,
-      Cell: ({ row }) => {
-        const task = row.original;
-        const status = task.status;
-        const isSaving = savingTaskId === task.id;
 
-        if (status === "Completed") {
-          return <span>Submitted</span>;
-        }
-// Previous task history is read-only.
-// Remove editable Work Update and Action columns.
-const historyColumns = columns.filter(
-  (column) =>
-    column.id !== "employeeMessage" &&
-    column.id !== "action"
-);
-        return (
-          <div className="employee-task-actions">
-            {status === "Pending" && (
-              <button
-                type="button"
-                className="employee-task-submit"
-                disabled={isSaving}
-                onClick={() => handleTaskAction(task, "start")}
-              >
-                {isSaving ? "Please wait..." : "Start"}
-              </button>
-            )}
+  // 5. STATUS
+  {
+    accessorKey: "status",
+    header: "Status",
+    size: 140,
+    Cell: ({ cell }) => {
+      const status = cell.getValue() || "Pending";
 
-            {status === "On Hold" && (
-              <button
-                type="button"
-                className="employee-task-submit"
-                disabled={isSaving}
-                onClick={() => handleTaskAction(task, "start")}
-              >
-                {isSaving ? "Please wait..." : "Resume"}
-              </button>
-            )}
+      return (
+        <span className={`employee-task-status status-${getStatusClass(status)}`}>
+          {status}
+        </span>
+      );
+    },
+  },
 
-            {status === "In Progress" && (
-              <>
-                <button
-                  type="button"
-                  className="employee-task-submit"
-                  disabled={isSaving}
-                  onClick={() => handleTaskAction(task, "pause")}
-                >
-                  Pause
-                </button>
+  // 6. WORK UPDATE
+  {
+    id: "employeeMessage",
+    header: "Work Update",
+    size: 280,
+    Cell: ({ row }) => {
+      const task = row.original;
+      const isCompleted = task.status === "Completed";
 
-                <button
-                  type="button"
-                  className="employee-task-submit"
-                  disabled={isSaving}
-                  onClick={() => handleTaskAction(task, "submit")}
-                >
-                  {isSaving ? "Submitting..." : "Submit"}
-                </button>
-              </>
+      return (
+        <div className="employee-task-work-update">
+          <textarea
+            className="employee-task-message"
+            rows="3"
+            placeholder="Describe your work progress..."
+            value={drafts[task.id]?.message || ""}
+            disabled={isCompleted}
+            onChange={(e) =>
+              handleMessageChange(task.id, e.target.value)
+            }
+          />
+
+          <div className="employee-task-screenshot-upload">
+            <label htmlFor={`screenshots-${task.id}`}>
+              Upload Task Screenshots *
+            </label>
+
+            <input
+              id={`screenshots-${task.id}`}
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              multiple
+              disabled={isCompleted}
+              onChange={(e) =>
+                handleScreenshotChange(task.id, e.target.files)
+              }
+            />
+
+            <small>
+              Required: At least 1 screenshot. Maximum 5 images, 5 MB each.
+            </small>
+
+            {screenshots[task.id]?.length > 0 && (
+              <div className="employee-task-selected-files">
+                {screenshots[task.id].map((file, index) => (
+                  <p key={`${file.name}-${index}`}>
+                    <span>📷</span> {file.name}
+                  </p>
+                ))}
+              </div>
             )}
           </div>
-        );
-      },
+        </div>
+      );
     },
-  ];
+  },
+
+  // 7. ACTION
+  {
+    id: "action",
+    header: "Action",
+    size: 150,
+    enableSorting: false,
+    enableColumnFilter: false,
+
+    Cell: ({ row }) => {
+      const task = row.original;
+      const status = task.status;
+      const isSaving = savingTaskId === task.id;
+
+      if (status === "Completed") {
+        return <span>Submitted</span>;
+      }
+
+      return (
+        <div className="employee-task-actions">
+          {status === "Pending" && (
+            <button
+              type="button"
+              className="employee-task-submit"
+              disabled={isSaving}
+              onClick={() => handleTaskAction(task, "start")}
+            >
+              {isSaving ? "Please wait..." : "Start"}
+            </button>
+          )}
+
+          {status === "On Hold" && (
+            <button
+              type="button"
+              className="employee-task-submit"
+              disabled={isSaving}
+              onClick={() => handleTaskAction(task, "start")}
+            >
+              {isSaving ? "Please wait..." : "Resume"}
+            </button>
+          )}
+
+          {status === "In Progress" && (
+            <>
+              <button
+                type="button"
+                className="employee-task-submit"
+                disabled={isSaving}
+                onClick={() => handleTaskAction(task, "pause")}
+              >
+                Pause
+              </button>
+
+              <button
+                type="button"
+                className="employee-task-submit"
+                disabled={isSaving}
+                onClick={() => handleTaskAction(task, "submit")}
+              >
+                {isSaving ? "Submitting..." : "Submit"}
+              </button>
+            </>
+          )}
+        </div>
+      );
+    },
+  },
+];
+
+// // PREVIOUS TASK HISTORY - READ-ONLY COLUMNS
+// const historyColumns = columns.filter(
+//   (column) =>
+//     column.id !== "employeeMessage" &&
+//     column.id !== "action"
+// );
+
 
   if (loading) {
     return <div className="emp-card">Loading your tasks...</div>;
@@ -592,22 +744,24 @@ const historyColumns = columns.filter(
 
         <div className="employee-mrt-wrapper">
 
-       <MaterialReactTable
-    columns={historyColumns}
-    data={filteredPreviousTasks}
-    getRowId={(row) => String(row.id)}
-
-    muiTablePaperProps={{
-        className: "employee-task-history-mrt",
-        elevation: 0,
-    }}
-
-    enableSorting
-    enableColumnFilters
-    enableGlobalFilter
-    enablePagination
-    enableDensityToggle={false}
-    enableFullScreenToggle={false}
+   <MaterialReactTable
+  columns={columns.filter(
+    (column) =>
+      column.id !== "employeeMessage" &&
+      column.id !== "action"
+  )}
+  data={filteredPreviousTasks}
+  getRowId={(row) => String(row.id)}
+  muiTablePaperProps={{
+    className: "employee-task-history-mrt",
+    elevation: 0,
+  }}
+  enableSorting
+  enableColumnFilters
+  enableGlobalFilter
+  enablePagination
+  enableDensityToggle={false}
+  enableFullScreenToggle={false}
 />
 
         </div>

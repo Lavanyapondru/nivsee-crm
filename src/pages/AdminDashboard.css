@@ -309,7 +309,7 @@
 .admin-mrt-paper .MuiTableSortLabel-root,
 .admin-mrt-paper .MuiIconButton-root,
 .admin-mrt-paper .MuiSvgIcon-root {
-  color: var(--cyan);
+  color: black;
 }
 
 .admin-mrt-paper .MuiInputBase-root,
@@ -317,12 +317,12 @@
 .admin-mrt-paper .MuiTablePagination-root,
 .admin-mrt-paper .MuiTablePagination-selectLabel,
 .admin-mrt-paper .MuiTablePagination-displayedRows {
-  color: var(--white);
+  color: black;
 }
 
 .admin-mrt-paper .MuiFormLabel-root,
 .admin-mrt-paper .MuiInputLabel-root {
-  color: var(--muted);
+  color: black;
 }
 
 .admin-mrt-paper .MuiOutlinedInput-notchedOutline {
@@ -368,4 +368,100 @@
 .employee-id-link:hover {
     color: #ffffff;
     text-decoration: underline;
+}
+
+/* Dashboard statistic cards */
+.dashboard-stat-card {
+  display: block;
+  width: 100%;
+  color: var(--white);
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+
+.dashboard-stat-card:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 3px;
+}
+
+.dashboard-stat-card:active {
+  transform: scale(0.98);
+}
+.admin-attendance-stat {
+  cursor: pointer;
+  text-align: left;
+  color: var(--white);
+  font: inherit;
+}
+
+.admin-attendance-stat:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 3px;
+}
+/* Attendance card table - Dark Theme */
+.admin-attendance-module .admin-mrt-paper {
+  background-color: #000 !important;
+  color: #fff !important;
+  border: 1px solid #333 !important;
+}
+
+/* Main table container */
+.admin-attendance-module .MuiTableContainer-root {
+  background-color: #000 !important;
+}
+
+/* Table header */
+.admin-attendance-module .MuiTableHead-root,
+.admin-attendance-module .MuiTableHead-root .MuiTableCell-root {
+  background-color: #111 !important;
+  color: #fff !important;
+}
+
+/* Table body */
+.admin-attendance-module .MuiTableBody-root,
+.admin-attendance-module .MuiTableBody-root .MuiTableCell-root {
+  background-color: #000 !important;
+  color: #fff !important;
+}
+
+/* Table row borders */
+.admin-attendance-module .MuiTableCell-root {
+  border-bottom: 1px solid #333 !important;
+}
+
+/* Toolbar */
+.admin-attendance-module .MuiTopToolbar-root,
+.admin-attendance-module .MuiBottomToolbar-root {
+  background-color: #000 !important;
+  color: #fff !important;
+}
+
+/* Toolbar icons */
+.admin-attendance-module .MuiIconButton-root {
+  color: #fff !important;
+}
+
+/* Search and filter inputs */
+.admin-attendance-module .MuiInputBase-root,
+.admin-attendance-module .MuiInputBase-input,
+.admin-attendance-module .MuiInputLabel-root {
+  color: #0c0c0c !important;
+}
+
+/* Pagination */
+.admin-attendance-module .MuiTablePagination-root,
+.admin-attendance-module .MuiTablePagination-selectIcon {
+  color: #161616 !important;
+}
+
+/* Select dropdown */
+.admin-attendance-module .MuiSelect-icon {
+  color: #fdf8f8 !important;
+}
+
+/* Row hover */
+.admin-attendance-module .MuiTableBody-root .MuiTableRow-root:hover .MuiTableCell-root {
+  background-color: #1c1c1c !important;
+  color: #f7f2f2 !important;
 }

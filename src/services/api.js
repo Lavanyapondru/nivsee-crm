@@ -725,6 +725,121 @@ getAllAttendance: async () => {
     return data.attendance || [];
 },
 
+
+
+// ==========================================
+// ADMIN ATTENDANCE REPORT API
+// Node.js + MySQL + JWT
+// ==========================================
+
+getAttendanceReport: async (filters = {}) => {
+  const token = localStorage.getItem("nivsee_admin_token");
+
+  if (!token) {
+    throw new Error("Admin token not found. Please login again.");
+  }
+
+  const queryParams = new URLSearchParams();
+
+  if (filters.startDate) {
+    queryParams.append("startDate", filters.startDate);
+  }
+
+  if (filters.endDate) {
+    queryParams.append("endDate", filters.endDate);
+  }
+
+  if (filters.employeeId) {
+    queryParams.append("employeeId", filters.employeeId);
+  }
+
+  if (filters.status) {
+    queryParams.append("status", filters.status);
+  }
+
+  const queryString = queryParams.toString();
+
+  const response = await fetch(
+    `${API_URL}/api/reports/attendance${queryString ? `?${queryString}` : ""}`,
+    {
+      method: "GET",
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    }
+  );
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(
+      data.message || "Unable to fetch attendance report"
+    );
+  }
+
+  return data;
+},
+
+
+
+// ==========================================
+// ADMIN LEAVES REPORT API
+// Node.js + MySQL + JWT
+// ==========================================
+
+getLeaveReport: async (filters = {}) => {
+  const token = localStorage.getItem("nivsee_admin_token");
+
+  if (!token) {
+    throw new Error("Admin token not found. Please login again.");
+  }
+
+  const queryParams = new URLSearchParams();
+
+  if (filters.startDate) {
+    queryParams.append("startDate", filters.startDate);
+  }
+
+  if (filters.endDate) {
+    queryParams.append("endDate", filters.endDate);
+  }
+
+  if (filters.employeeCode) {
+    queryParams.append("employeeCode", filters.employeeCode);
+  }
+
+  if (filters.status) {
+    queryParams.append("status", filters.status);
+  }
+
+  if (filters.leaveType) {
+    queryParams.append("leaveType", filters.leaveType);
+  }
+
+  const queryString = queryParams.toString();
+
+  const response = await fetch(
+    `${API_URL}/api/reports/leaves${queryString ? `?${queryString}` : ""}`,
+    {
+      method: "GET",
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    }
+  );
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(
+      data.message || "Unable to fetch leave report"
+    );
+  }
+
+  return data;
+},
+
+
 // LEAVE MANAGEMENT APIs
 // Node.js + Express + MySQL + JWT
 // ==========================================
@@ -937,6 +1052,49 @@ updateTask: async (taskId, updates) => {
 getEmployeeTasks: async () => {
   const data = await employeeTaskRequest("/my");
   return (data.tasks || []).map(mapTaskFromBackend);
+},
+
+// Get screenshots belonging to one of my assigned tasks
+getMyTaskAttachments: async (taskId) => {
+  const data = await employeeTaskRequest(
+    `/my/${encodeURIComponent(taskId)}/attachments`
+  );
+
+  return data.attachments || [];
+},
+
+// View a screenshot using the employee's own token
+viewMyTaskAttachment: async (attachmentId) => {
+  const token = localStorage.getItem("nivsee_employee_token");
+
+  if (!token) {
+    throw new Error("Employee token not found. Please login again.");
+  }
+
+  const response = await fetch(
+    `${API_URL}/api/tasks/my/attachments/${encodeURIComponent(attachmentId)}/view`,
+    {
+      method: "GET",
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    }
+  );
+
+  if (!response.ok) {
+    let message = "Unable to view screenshot";
+
+    try {
+      const data = await response.json();
+      message = data.message || message;
+    } catch {
+      // Keep the default error message
+    }
+
+    throw new Error(message);
+  }
+
+  return response.blob();
 },
 
 // Start a task

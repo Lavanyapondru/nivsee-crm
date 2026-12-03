@@ -1590,7 +1590,7 @@
 .employee-task-history-mrt .MuiBottomToolbar-root,
 .employee-task-history-mrt .MuiTableContainer-root,
 .employee-task-history-mrt .MuiTable-root {
-    background: #000000 !important;
+    /* background: #000000 !important; */
     color: #ffffff !important;
 }
 
@@ -1633,8 +1633,8 @@
 /* Pagination */
 .employee-task-history-mrt .MuiTablePagination-root,
 .employee-task-history-mrt .MuiTablePagination-toolbar {
-    background: #000000 !important;
-    color: #ffffff !important;
+    /* background: #000000 !important; */
+    color: #0e0d0d !important;
 }
 
 .employee-task-history-mrt .MuiTablePagination-selectLabel,
@@ -1646,7 +1646,7 @@
 .employee-task-history-mrt .MuiInputBase-input,
 .employee-task-history-mrt .MuiInputLabel-root,
 .employee-task-history-mrt .MuiSelect-select {
-    color: #ffffff !important;
+    color: #0f0f0f !important;
 }
 
 .employee-task-history-mrt .MuiOutlinedInput-notchedOutline {
@@ -1685,4 +1685,46 @@
     .employee-task-date-field input[type="date"] {
         width: 100%;
     }
+}
+.employee-task-history-screenshots {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 130px;
+}
+
+.employee-task-screenshot-view,
+.employee-task-screenshot-list button {
+  background: #073b4c;
+  color: #fff;
+  border: 1px solid #00bcd4;
+  border-radius: 5px;
+  padding: 7px 10px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.employee-task-screenshot-view:hover,
+.employee-task-screenshot-list button:hover {
+  background: #087e8b;
+}
+
+.employee-task-screenshot-view:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.employee-task-screenshot-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.employee-task-screenshot-list button {
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.employee-task-history-screenshots small {
+  color: #aaa;
 }

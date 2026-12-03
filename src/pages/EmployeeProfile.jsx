@@ -85,9 +85,11 @@ const formatAttendanceTime = (timestamp) => {
     });
 };
 
-// Calculate total working hours after subtracting breaks
 const calculateWorkingHours = (record) => {
     if (!record.checkIn) return "--";
+
+    // Do not calculate time for missed checkout records
+    if (record.status === "missed_checkout") return "--";
 
     const startTime = Number(record.checkIn);
 
@@ -313,11 +315,28 @@ const employeeTaskColumns = [
         header: "Project",
         Cell: ({ cell }) => cell.getValue() || "--",
     },
-    {
-        accessorFn: (row) => formatDate(row.assigned_at),
-        id: "assignedAt",
-        header: "Assigned Date",
-    },
+ {
+  accessorKey: "assigned_at",
+  header: "Assigned Date & Time",
+  Cell: ({ cell }) => {
+    const value = cell.getValue();
+
+    if (!value) return "--";
+
+    const date = new Date(value);
+
+    if (isNaN(date.getTime())) return "--";
+
+    return date.toLocaleString("en-IN", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: true,
+    });
+  },
+},
     {
         accessorFn: (row) => formatDate(row.deadline),
         id: "deadline",
@@ -329,22 +348,58 @@ const employeeTaskColumns = [
         size: 250,
         Cell: ({ cell }) => cell.getValue() || "--",
     },
-    {
-        accessorKey: "time_spent_seconds",
-        header: "Actual Time",
-        Cell: ({ cell, row }) => {
-            const seconds = Number(
-                cell.getValue() ?? row.original.total_time_seconds ?? 0
-            );
 
-            if (!seconds) return "--";
+{
+    accessorKey: "estimated_hours",
+    header: "Estimated Hours",
+    Cell: ({ cell }) => {
+        const hours = Number(cell.getValue());
 
-            const hours = Math.floor(seconds / 3600);
-            const minutes = Math.floor((seconds % 3600) / 60);
-
-            return `${hours}h ${minutes}m`;
-        },
+        return Number.isFinite(hours) && hours > 0
+            ? `${hours}h`
+            : "--";
     },
+},
+{
+    accessorKey: "time_spent_seconds",
+    header: "Actual Time",
+    Cell: ({ cell, row }) => {
+        const seconds = Number(
+            cell.getValue() ?? row.original.total_time_seconds ?? 0
+        );
+
+        if (!seconds) return "--";
+
+        const hours = Math.floor(seconds / 3600);
+        const minutes = Math.floor((seconds % 3600) / 60);
+
+        return `${hours}h ${minutes}m`;
+    },
+},
+{
+    accessorFn: (row) => {
+        const value = row.employee_submitted_at;
+
+        if (!value) return "--";
+
+        const date = new Date(value);
+
+        if (Number.isNaN(date.getTime())) return "--";
+
+        return date.toLocaleString("en-IN", {
+            day: "2-digit",
+            month: "short",
+            year: "numeric",
+            hour: "2-digit",
+            minute: "2-digit",
+            hour12: true,
+        });
+    },
+    id: "submittedDateTime",
+    header: "Submitted Date & Time",
+    size: 190,
+},
+
     {
         id: "screenshots",
         header: "Screenshots",
@@ -420,6 +475,7 @@ const employeeTaskColumns = [
                 setAttendanceError("");
 
                 const records = await api.getEmployeeAttendance(id);
+                
 
                 if (isCurrent) {
                     setAttendanceRecords(records);
