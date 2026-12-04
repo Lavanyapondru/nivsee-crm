@@ -6,6 +6,7 @@ import AdminLeave from "../components/AdminLeave";
 import AdminProjectsTasks from "../components/AdminProjectsTasks";
 import AdminReports from "../components/AdminReports";
 import LeavesReports from "../components/AdminReports/LeavesReports";
+import AdminUpdates from "../components/AdminUpdates";
 import Swal from "sweetalert2";
 import {
   useParams,
@@ -1666,150 +1667,7 @@ data={todayRows.map(({ employee, record }) => ({
   )}
 </div>
 
-
-{/* ==========================================
-    DAILY EMPLOYEE WORK REPORTS
-========================================== */}
-{/* 
-   <div className="admin-card p-3 p-md-4 mb-4">
-
-  <div className="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
-    <div>
-      <h5 className="fw-bold mb-1">Daily Employee Work Reports</h5>
-      <p className="admin-muted small mb-0">
-        Work reports submitted by employees.
-      </p>
-    </div>
-
-    <span className="admin-attendance-count">
-      {allAttendance.filter((record) => record.report).length} Reports
-    </span>
-  </div>
-
-  <MaterialReactTable
-    columns={[
-      {
-        accessorKey: "date",
-        header: "Date",
-        Cell: ({ cell }) => {
-          const value = cell.getValue();
-
-          return value
-            ? new Date(`${value}T00:00:00`).toLocaleDateString("en-IN")
-            : "--";
-        }
-      },
-      {
-        accessorKey: "employeeCode",
-        header: "Employee ID"
-      },
-      {
-        accessorKey: "employeeName",
-        header: "Employee Name"
-      },
-      {
-        accessorKey: "classesConducted",
-        header: "Classes Conducted"
-      },
-      {
-        accessorKey: "topicsCovered",
-        header: "Topics Covered"
-      },
-      {
-        accessorKey: "projectsWorked",
-        header: "Projects Worked"
-      },
-      {
-        accessorKey: "tasksCompleted",
-        header: "Tasks Completed"
-      },
-      {
-        accessorKey: "pendingTasks",
-        header: "Pending Tasks"
-      },
-      {
-        accessorKey: "remarks",
-        header: "Remarks"
-      }
-    ]}
-    data={allAttendance
-      .filter((record) => record.report)
-      .map((record) => {
-        const employee = employees.find((item) =>
-          attendanceBelongsToEmployee(record, item)
-        );
-
-        return {
-          id: record.id,
-          date: record.date,
-          employeeCode:
-            record.employeeCode ||
-            employee?.employeeDetails?.employeeId ||
-            employee?.employeeId ||
-            "--",
-          employeeName:
-            record.employeeName ||
-            employee?.name ||
-            "--",
-          classesConducted:
-            record.report?.classesConducted || "--",
-          topicsCovered:
-            record.report?.topicsCovered || "--",
-          projectsWorked:
-            record.report?.projectsWorked || "--",
-          tasksCompleted:
-            record.report?.tasksCompleted || "--",
-          pendingTasks:
-            record.report?.pendingTasks || "--",
-          remarks:
-            record.report?.remarks || "--"
-        };
-      })}
-    enableSorting
-    enableColumnFilters
-    enablePagination
-    enableGlobalFilter
-    initialState={{
-      pagination: {
-        pageSize: 5,
-        pageIndex: 0
-      }
-    }}
-    muiTablePaperProps={{
-      className: "admin-mrt-paper",
-      sx: {
-        backgroundColor: "var(--navy-light)",
-        color: "var(--white)",
-        border: "1px solid rgba(89, 242, 254, 0.15)",
-        borderRadius: "12px",
-        boxShadow: "none",
-        overflow: "hidden"
-      }
-    }}
-    muiTableHeadCellProps={{
-      sx: {
-        backgroundColor: "var(--navy)",
-        color: "var(--cyan)",
-        fontWeight: 700,
-        whiteSpace: "nowrap"
-      }
-    }}
-    muiTableBodyCellProps={{
-      sx: {
-        backgroundColor: "var(--navy-light)",
-        color: "var(--white)",
-        whiteSpace: "normal",
-        minWidth: "150px"
-      }
-    }}
-  />
-
-</div> */}
-
-
-
-
-                <div className="admin-card p-3 p-md-4">
+              <div className="admin-card p-3 p-md-4">
                   <div className="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
                     <div>
                       <h5 className="fw-bold mb-1">Previous Attendance History</h5>
@@ -1982,6 +1840,9 @@ data={todayRows.map(({ employee, record }) => ({
 {/* Admin Leave Module */}
 {activeModule === "Leaves" && <AdminLeave />}
 
+{/* Admin Updates Module */}
+{activeModule === "Updates" && <AdminUpdates />}
+
 {/* Projects & Tasks Module */}
 {["Projects", "Tasks"].includes(activeModule) && (
   <AdminProjectsTasks
@@ -2003,7 +1864,9 @@ data={todayRows.map(({ employee, record }) => ({
   "Leaves",
   "Projects",
   "Tasks",
-  "Reports"
+  "Reports",
+    "Updates"
+
 ].includes(activeModule) && (
   <div className="card border-0 shadow-sm p-5 text-center">
     <i className="bi bi-tools fs-1 text-primary"></i>

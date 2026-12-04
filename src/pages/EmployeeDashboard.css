@@ -21,7 +21,7 @@
 
 .emp-status {
   display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px;
-  border-radius: 30px; font-weight: 700; font-size: 13px; border: 1px solid;
+  border-radius: 30px; font-weight: 700; font-size: 13px; border: 2px solid green;
 }
 .emp-status .emp-dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
 .emp-status.working { color: #4ADE80; border-color: #4ADE8055; background: #4ADE8014; }
@@ -1133,4 +1133,979 @@
         transition: none !important;
         transform: none !important;
     }
+}
+
+
+/* ==========================================
+   EMPLOYEE ATTENDANCE HISTORY - MRT THEME
+========================================== */
+
+.emp-history-card {
+  min-width: 0;
+  overflow: hidden;
+}
+
+.emp-attendance-mrt {
+  width: 100%;
+  margin-top: 16px;
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+/* Search and toolbar icons */
+.emp-attendance-mrt .MuiIconButton-root {
+  color: #59F2FE;
+  transition: all 0.25s ease;
+}
+
+.emp-attendance-mrt .MuiIconButton-root:hover {
+  background: #59F2FE18;
+  transform: translateY(-1px);
+}
+
+/* Table hover */
+.emp-attendance-mrt .MuiTableBodyRow-root {
+  transition: background 0.25s ease;
+}
+
+/* Select and pagination */
+.emp-attendance-mrt .MuiInputBase-root,
+.emp-attendance-mrt .MuiTablePagination-root {
+  color: #E8F5FA;
+}
+
+.emp-attendance-mrt .MuiOutlinedInput-notchedOutline {
+  border-color: #59F2FE35;
+}
+
+.emp-attendance-mrt .MuiSelect-icon {
+  color: #59F2FE;
+}
+
+/* Attendance status badges */
+.emp-mrt-status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 12px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.emp-mrt-status.checked-out {
+  color: #59F2FE;
+  background: #59F2FE18;
+  border: 1px solid #59F2FE35;
+}
+
+.emp-mrt-status.working {
+  color: #4ADE80;
+  background: #4ADE8018;
+  border: 1px solid #4ADE8035;
+}
+
+.emp-mrt-status.on-break {
+  color: #FBBF24;
+  background: #FBBF2418;
+  border: 1px solid #FBBF2435;
+}
+
+.emp-mrt-status.missed-check-out {
+  color: #FCA5A5;
+  background: #FCA5A518;
+  border: 1px solid #FCA5A535;
+}
+
+.emp-mrt-status.submitted {
+  color: #4ADE80;
+  background: #4ADE8018;
+  border: 1px solid #4ADE8035;
+}
+
+.emp-mrt-status.pending {
+  color: #FBBF24;
+  background: #FBBF2418;
+  border: 1px solid #FBBF2435;
+}
+
+/* Mobile responsiveness */
+@media (max-width: 767px) {
+  .emp-attendance-mrt {
+    margin-top: 12px;
+  }
+
+  .emp-history-card {
+    padding: 14px;
+  }
+}
+
+/* ================================
+   EMPLOYEE NOTIFICATIONS
+================================ */
+
+.employee-notifications {
+  padding: 24px 0;
+  color: #e8f5fa;
+}
+
+.notification-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 25px;
+}
+
+.notification-header h2 {
+  font-size: 25px;
+  font-weight: 700;
+  margin-bottom: 5px;
+}
+
+.notification-header p {
+  color: #91aab9;
+  margin: 0;
+}
+
+.notification-unread-count {
+  background: #123b4d;
+  color: #59f2fe;
+  border: 1px solid #59f2fe50;
+  padding: 9px 16px;
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.notification-list {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+.notification-card {
+  display: flex;
+  gap: 16px;
+  padding: 20px;
+  border: 1px solid #ffffff16;
+  border-radius: 14px;
+  background: #0b2637;
+  transition: 0.2s ease;
+}
+
+.notification-card.unread {
+  border-left: 4px solid #59f2fe;
+  background: #103044;
+}
+
+.notification-card.read {
+  opacity: 0.75;
+}
+
+.notification-card:hover {
+  border-color: #59f2fe70;
+  transform: translateY(-2px);
+}
+
+.notification-icon {
+  width: 45px;
+  height: 45px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  background: #164154;
+  border-radius: 12px;
+  font-size: 21px;
+}
+
+.notification-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.notification-title-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.notification-title-row h4 {
+  font-size: 17px;
+  font-weight: 650;
+  margin: 0;
+}
+
+.notification-content p {
+  color: #c2d4df;
+  margin: 10px 0;
+  line-height: 1.5;
+}
+
+.notification-content small {
+  display: block;
+  color: #8ba7b8;
+  font-size: 12px;
+}
+
+.unread-indicator {
+  background: #164d61;
+  color: #59f2fe;
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+}
+
+.mark-read-btn {
+  margin-top: 14px;
+  padding: 8px 14px;
+  border: 1px solid #59f2fe70;
+  border-radius: 7px;
+  background: transparent;
+  color: #59f2fe;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.mark-read-btn:hover {
+  background: #164154;
+}
+
+.mark-read-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.read-label {
+  display: inline-block;
+  margin-top: 12px;
+  color: #4ade80;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.notification-empty,
+.notification-loading,
+.notification-error {
+  padding: 30px;
+  color: #a9c0ce;
+  text-align: center;
+  background: #0b2637;
+  border-radius: 12px;
+}
+
+@media (max-width: 576px) {
+  .notification-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .notification-card {
+    padding: 14px;
+  }
+
+  .notification-title-row {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+
+/* Notification Header Actions */
+
+.notification-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.mark-all-read-btn {
+  padding: 8px 13px;
+  border: 1px solid #59f2fe70;
+  border-radius: 8px;
+  background: #123b4d;
+  color: #59f2fe;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.mark-all-read-btn:hover {
+  background: #164d61;
+  border-color: #59f2fe;
+}
+
+.mark-all-read-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+@media (max-width: 576px) {
+  .notification-header-actions {
+    flex-wrap: wrap;
+  }
+}
+.notification-sidebar-badge {
+  margin-left: auto;
+  min-width: 21px;
+  height: 21px;
+  padding: 0 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 20px;
+  background: #ef4444;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* ==========================================
+   NIVSEE CRM - ORIGINAL SIDEBAR THEME
+========================================== */
+
+.emp-sidebar {
+  background: #071b2b !important;
+  border-right: 1px solid #244354;
+}
+
+.emp-navigation {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 10px;
+}
+
+.emp-navigation .sidebar-menu-item {
+  width: 100%;
+  min-height: 44px;
+
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  padding: 10px 13px;
+
+  background: transparent !important;
+  color: #b7cad5 !important;
+
+  border: 1px solid transparent !important;
+  border-radius: 9px;
+
+  font-size: 15px;
+  font-weight: 500;
+  text-align: left;
+
+  cursor: pointer;
+  appearance: none;
+  box-shadow: none !important;
+
+  transition: all 0.25s ease;
+}
+
+.emp-navigation .sidebar-menu-item i {
+  color: #8da9ba;
+  font-size: 16px;
+}
+
+/* Hover */
+.emp-navigation .sidebar-menu-item:hover {
+  background: #102e40 !important;
+  color: #59f2fe !important;
+  border-color: #244b5d !important;
+}
+
+.emp-navigation .sidebar-menu-item:hover i {
+  color: #59f2fe;
+}
+
+/* Active menu */
+.emp-navigation .sidebar-menu-item.active {
+  background: #123b4d !important;
+  color: #59f2fe !important;
+  border: 1px solid #276477 !important;
+  box-shadow: 0 4px 12px #00000020 !important;
+}
+
+.emp-navigation .sidebar-menu-item.active i {
+  color: #59f2fe;
+}
+
+/* Notification badge */
+.emp-navigation .notification-sidebar-badge {
+  margin-left: auto;
+  min-width: 21px;
+  height: 21px;
+  padding: 0 6px;
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  background: #ef4444;
+  color: #ffffff;
+
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 700;
+}
+/* Active sidebar menu highlight */
+.emp-navigation .sidebar-menu-item.active {
+  background: #102e40 !important;
+  color: #59f2fe !important;
+  border: 1px solid #276477 !important;
+  border-radius: 10px;
+}
+
+.emp-navigation .sidebar-menu-item.active i {
+  color: #59f2fe !important;
+}
+
+/* =========================================
+   EMPLOYEE SIDEBAR - ADMIN MATCHING THEME
+========================================= */
+
+.emp-sidebar {
+  width: 235px;
+  min-width: 235px;
+  background: #0d3041 !important;
+  border-right: 1px solid #245064;
+  display: flex;
+  flex-direction: column;
+  padding: 18px 14px;
+}
+
+/* Brand */
+.emp-brand {
+  padding: 4px 10px 25px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid #294b5b;
+}
+
+/* Navigation */
+.emp-navigation {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 0;
+}
+
+/* Menu buttons */
+.emp-navigation .sidebar-menu-item {
+  width: 100%;
+  min-height: 50px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  padding: 12px 14px;
+
+  background: transparent !important;
+  color: #a9c2d0 !important;
+
+  border: 1px solid transparent !important;
+  border-radius: 11px;
+
+  font-size: 14px;
+  font-weight: 500;
+  text-align: left;
+
+  cursor: pointer;
+  appearance: none;
+  box-shadow: none !important;
+
+  transition: all 0.2s ease;
+}
+
+/* Icons */
+.emp-navigation .sidebar-menu-item i {
+  font-size: 16px;
+  color: #9bb7c6;
+}
+
+/* Hover */
+.emp-navigation .sidebar-menu-item:hover {
+  background: #164356 !important;
+  color: #59f2fe !important;
+  border-color: #286477 !important;
+}
+
+.emp-navigation .sidebar-menu-item:hover i {
+  color: #59f2fe;
+}
+
+/* Active menu */
+.emp-navigation .sidebar-menu-item.active {
+  background: #164356 !important;
+  color: #59f2fe !important;
+  border: 1px solid #33778a !important;
+  border-radius: 11px;
+}
+
+.emp-navigation .sidebar-menu-item.active i {
+  color: #59f2fe;
+}
+
+/* Notification badge */
+.emp-navigation .notification-sidebar-badge {
+  margin-left: auto;
+  min-width: 21px;
+  height: 21px;
+  padding: 0 6px;
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  background: #ef4444;
+  color: white;
+
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+/* Sidebar footer */
+.emp-sidebar-footer {
+  margin-top: auto;
+  padding-top: 16px;
+  border-top: 1px solid #294b5b;
+}
+
+/* Logout button */
+.emp-sidebar-logout {
+  width: 100%;
+  min-height: 39px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+
+  margin-top: auto;
+  padding: 9px 12px;
+
+  background: transparent;
+  color: #d8e8ef;
+
+  border: 1px solid #b2d0dd;
+  border-radius: 8px;
+
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.emp-sidebar-logout:hover {
+  background: #164356;
+  color: #59f2fe;
+  border-color: #59f2fe;
+}
+/* Topbar: Working status and Logout in one row */
+.emp-topbar-right {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  gap: 14px;
+}
+
+/* Working status indicator */
+.emp-status.working .emp-dot {
+  animation: workingBlink 1.2s ease-in-out infinite;
+}
+
+@keyframes workingBlink {
+  0%, 100% {
+    opacity: 1;
+    box-shadow: 0 0 0 0 rgba(74, 222, 128, 0.5);
+  }
+
+  50% {
+    opacity: 0.4;
+    box-shadow: 0 0 0 6px rgba(74, 222, 128, 0);
+  }
+}
+
+/* Topbar Logout button */
+.emp-topbar-logout {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+
+  padding: 10px 22px;
+  min-width: 125px;
+
+  background: transparent;
+  color: #ffffff;
+  border: 2px solid #fcf8f8;
+  border-radius: 30px;
+
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+
+  transition: all 0.25s ease;
+}
+
+.emp-topbar-logout:hover {
+  background: #b91c1c;
+  border-color: #b91c1c;
+  color: #ffffff;
+  transform: translateY(-2px);
+  box-shadow: 0 5px 15px rgba(220, 53, 69, 0.25);
+}
+
+.emp-topbar-logout:active {
+  transform: scale(0.97);
+}
+
+/* Sidebar Logout button: red rounded style */
+.emp-sidebar-logout {
+  background: #dc3545;
+  color: #ffffff;
+  border: 1px solid #dc3545;
+  border-radius: 30px;
+  transition: all 0.25s ease;
+}
+
+.emp-sidebar-logout:hover {
+  background: #b91c1c;
+  color: #ffffff;
+  border-color: #b91c1c;
+}
+
+
+/* ==========================================
+   NOTIFICATION HISTORY - MRT LAYOUT
+========================================== */
+
+.notification-section,
+.notification-history-section {
+  margin-bottom: 30px;
+}
+
+.notification-section-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 18px;
+}
+
+.notification-section-heading h3 {
+  color: #e8f5fa;
+  font-size: 19px;
+  font-weight: 700;
+  margin: 0 0 5px;
+}
+
+.notification-section-heading p {
+  color: #91aab9;
+  font-size: 13px;
+  margin: 0;
+}
+
+.notification-section-count {
+  padding: 7px 13px;
+  border-radius: 20px;
+  background: #123b4d;
+  border: 1px solid #59f2fe45;
+  color: #59f2fe;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.notification-section-count.read-count {
+  background: #123b35;
+  border-color: #4ade8050;
+  color: #4ade80;
+}
+
+/* History date filter */
+
+.notification-history-filter {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 15px;
+  margin-bottom: 18px;
+  padding: 16px;
+  border: 1px solid #59f2fe26;
+  border-radius: 12px;
+  background: #0c3045;
+}
+
+.notification-date-filter {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.notification-date-filter label {
+  color: #c2d4df;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.notification-date-filter input {
+  min-width: 210px;
+  padding: 10px 12px;
+  border: 1px solid #59f2fe45;
+  border-radius: 8px;
+  outline: none;
+  background: #071b2b;
+  color: #ffffff;
+  color-scheme: dark;
+}
+
+.notification-date-filter input:focus {
+  border-color: #59f2fe;
+  box-shadow: 0 0 0 3px #59f2fe18;
+}
+
+.notification-clear-filter {
+  padding: 10px 14px;
+  border: 1px solid #59f2fe55;
+  border-radius: 8px;
+  background: transparent;
+  color: #59f2fe;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.notification-clear-filter:hover {
+  background: #164154;
+}
+
+/* History table */
+
+.notification-history-table {
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: 14px;
+}
+
+.notification-history-table .MuiIconButton-root {
+  color: #ffffff;
+}
+
+.notification-history-table .MuiInputBase-root,
+.notification-history-table .MuiTablePagination-root {
+  color: #e8f5fa;
+}
+
+.notification-history-table .MuiOutlinedInput-notchedOutline {
+  border-color: #59f2fe45;
+}
+
+.notification-history-table .MuiTableBodyRow-root {
+  transition: background 0.2s ease;
+}
+
+.notification-type-badge {
+  display: inline-flex;
+  padding: 5px 10px;
+  border: 1px solid #59f2fe35;
+  border-radius: 20px;
+  background: #59f2fe12;
+  color: #59f2fe;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: capitalize;
+}
+
+.notification-history-read {
+  color: #4ade80;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* Responsive */
+
+@media (max-width: 576px) {
+  .notification-section-heading {
+    align-items: flex-start;
+  }
+
+  .notification-history-filter {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .notification-date-filter input {
+    width: 100%;
+  }
+
+  .notification-clear-filter {
+    width: fit-content;
+  }
+}
+
+/* ==========================================
+   READ NOTIFICATION HISTORY - SINGLE ROW
+========================================== */
+
+.notification-history-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+  padding: 17px 20px;
+  margin-bottom: 16px;
+  border: 1px solid #59F2FE35;
+  border-radius: 13px;
+  background: #0C3045;
+}
+
+.notification-history-title {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  flex-shrink: 0;
+}
+
+.notification-history-title h3 {
+  color: #E8F5FA;
+  font-size: 18px;
+  font-weight: 700;
+  margin: 0 0 5px;
+  white-space: nowrap;
+}
+
+.notification-history-title p {
+  color: #91AAB9;
+  font-size: 12px;
+  margin: 0;
+}
+
+.notification-history-controls {
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.notification-date-filter {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.notification-date-filter label {
+  color: #B7CAD5;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.notification-date-filter input {
+  width: 155px;
+  height: 38px;
+  padding: 7px 10px;
+  background: #071B2B;
+  color: #FFFFFF;
+  color-scheme: dark;
+  border: 1px solid #59F2FE45;
+  border-radius: 7px;
+  outline: none;
+  font-size: 12px;
+}
+
+.notification-date-filter input:focus {
+  border-color: #59F2FE;
+  box-shadow: 0 0 0 3px #59F2FE18;
+}
+
+.notification-history-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.notification-refresh-btn,
+.notification-clear-filter {
+  height: 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 0 13px;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.2s ease;
+  white-space: nowrap;
+}
+
+.notification-refresh-btn {
+  background: #123B4D;
+  color: #59F2FE;
+  border: 1px solid #59F2FE65;
+}
+
+.notification-refresh-btn:hover:not(:disabled) {
+  background: #164D61;
+}
+
+.notification-clear-filter {
+  background: #25394A;
+  color: #E8F5FA;
+  border: 1px solid #ffffff30;
+}
+
+.notification-clear-filter:hover {
+  background: #354D60;
+}
+
+.notification-refresh-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Responsive */
+@media (max-width: 1100px) {
+  .notification-history-toolbar {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .notification-history-controls {
+    width: 100%;
+    justify-content: flex-start;
+  }
+}
+
+@media (max-width: 576px) {
+  .notification-history-controls {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .notification-date-filter input {
+    width: 100%;
+  }
+
+  .notification-history-actions {
+    grid-column: 1 / -1;
+  }
+
+  .notification-history-title {
+    width: 100%;
+    justify-content: space-between;
+    flex-wrap: wrap;
+  }
 }

@@ -373,7 +373,7 @@ muiBottomToolbarProps: {
         <div className="leave-history-heading">
           <h5 className="emp-card-title"><Clock size={18} /> My Leave Requests</h5>
           <button type="button" className="leave-refresh" onClick={loadLeaves} disabled={loading}>
-            <i class="bi bi-arrow-clockwise me-2"></i>Refresh
+            <i className="bi bi-arrow-clockwise me-2"></i>Refresh
           </button>
         </div>
 

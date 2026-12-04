@@ -1,0 +1,382 @@
+
+/* =========================================
+   NIVSEE CRM - ADMIN UPDATES MODULE
+   Navy + Cyan Theme
+========================================= */
+
+.admin-updates-module {
+  width: 100%;
+  min-width: 0;
+  color: var(--white);
+  animation: updatesFadeIn 0.45s ease both;
+  overflow-x: hidden;
+}
+
+/* PAGE HEADING */
+
+.admin-updates-module h4,
+.admin-updates-module h5 {
+  color: var(--white);
+}
+
+.admin-updates-module .text-secondary {
+  color: var(--muted, #a5bac8) !important;
+}
+
+/* =========================================
+   SUMMARY CARDS
+========================================= */
+
+.admin-updates-module .card {
+  background: var(--navy-light);
+  border: 1px solid rgba(89, 242, 254, 0.14) !important;
+  border-radius: 14px;
+  box-shadow: 0 5px 18px rgba(0, 0, 0, 0.16) !important;
+  overflow: hidden;
+  transition:
+    border-color 0.25s ease,
+    box-shadow 0.25s ease;
+}
+
+.admin-updates-module .card:hover {
+  border-color: rgba(89, 242, 254, 0.4) !important;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.22) !important;
+}
+
+.admin-updates-module .card-body {
+  padding: 22px;
+}
+
+.admin-updates-module .card-body h4,
+.admin-updates-module .card-body h5 {
+  color: var(--cyan);
+}
+
+.admin-updates-module .card-body .rounded-3 {
+  background: rgba(72, 217, 238, 0.1) !important;
+  border: 1px solid rgba(72, 217, 238, 0.2);
+}
+
+/* =========================================
+   FORM CONTAINER
+========================================= */
+
+.admin-updates-module form {
+  width: 100%;
+  min-width: 0;
+  animation: updatesSlideUp 0.4s ease both;
+}
+
+.admin-updates-module .card-header {
+  background: rgba(8, 35, 51, 0.65) !important;
+  border-bottom: 1px solid rgba(89, 242, 254, 0.16);
+  padding: 20px 24px;
+}
+
+.admin-updates-module .card-body {
+  background: transparent;
+}
+
+.admin-updates-module .form-label {
+  display: block;
+  color: var(--white);
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 10px;
+}
+
+/* =========================================
+   INPUTS AND SELECTS
+========================================= */
+
+.admin-updates-module .form-control,
+.admin-updates-module .form-select {
+  width: 100%;
+  min-height: 46px;
+  color: var(--white);
+  background: #0b293b;
+  border: 1px solid rgba(165, 186, 200, 0.25);
+  border-radius: 9px;
+  font-size: 13px;
+  box-shadow: none;
+  transition:
+    border-color 0.25s ease,
+    box-shadow 0.25s ease,
+    background 0.25s ease;
+}
+
+.admin-updates-module textarea.form-control {
+  min-height: 145px;
+  resize: vertical;
+  line-height: 1.6;
+  padding: 13px;
+}
+
+.admin-updates-module .form-control::placeholder {
+  color: #8ca4b3;
+  opacity: 0.85;
+}
+
+.admin-updates-module .form-control:focus,
+.admin-updates-module .form-select:focus {
+  color: var(--white);
+  background: #10354a;
+  border-color: var(--cyan);
+  box-shadow: 0 0 0 3px rgba(72, 217, 238, 0.13);
+  outline: none;
+}
+
+.admin-updates-module .form-select option {
+  color: var(--white);
+  background: #0b293b;
+}
+
+/* =========================================
+   CATEGORY SELECTION LAYOUT
+   FIX: Prevent overlapping category cards
+========================================= */
+
+/* Target the Bootstrap row containing
+   the three category options */
+
+.admin-updates-module .row:has(> [class*="col"] > label.border.rounded-3) {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin: 0 !important;
+}
+
+/* Remove Bootstrap column sizing */
+
+.admin-updates-module .row:has(> [class*="col"] > label.border.rounded-3) > [class*="col"] {
+  width: auto !important;
+  max-width: none !important;
+  min-width: 0;
+  padding: 0 !important;
+  flex: unset !important;
+}
+
+/* Individual category card */
+
+.admin-updates-module label.border.rounded-3 {
+  position: relative;
+  display: flex !important;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+  min-height: 66px;
+  margin: 0;
+  padding: 15px 16px !important;
+  gap: 12px;
+  box-sizing: border-box;
+
+  background: #0b293b;
+  border: 1px solid rgba(165, 186, 200, 0.2) !important;
+  border-radius: 11px !important;
+
+  color: var(--white);
+  cursor: pointer;
+
+  transition:
+    border-color 0.25s ease,
+    background 0.25s ease,
+    box-shadow 0.25s ease;
+}
+
+.admin-updates-module label.border.rounded-3:hover {
+  border-color: var(--cyan) !important;
+  background: rgba(72, 217, 238, 0.09) !important;
+}
+
+.admin-updates-module label.border.rounded-3:has(input:checked) {
+  border-color: var(--cyan) !important;
+  background: rgba(72, 217, 238, 0.13) !important;
+  box-shadow: 0 0 0 2px rgba(72, 217, 238, 0.08);
+}
+
+.admin-updates-module label.border.rounded-3 span {
+  color: var(--white);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: normal;
+}
+
+.admin-updates-module input[type="radio"] {
+  flex-shrink: 0;
+  margin: 0;
+  accent-color: var(--cyan);
+  cursor: pointer;
+}
+
+.admin-updates-module label.border.rounded-3 i {
+  flex-shrink: 0;
+  color: var(--cyan);
+  font-size: 19px;
+}
+
+/* =========================================
+   SELECTED EMPLOYEE INFORMATION
+========================================= */
+
+.admin-updates-module .alert-info {
+  color: #c8f7ff;
+  background: rgba(72, 217, 238, 0.09);
+  border: 1px solid rgba(72, 217, 238, 0.3);
+  border-radius: 10px;
+  animation: updatesSlideUp 0.3s ease both;
+}
+
+/* =========================================
+   BUTTONS
+========================================= */
+
+.admin-updates-module .btn {
+  min-height: 42px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 600;
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease,
+    background 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.admin-updates-module .btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+}
+
+.admin-updates-module .btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.admin-updates-module .btn-info {
+  color: #062434 !important;
+  background: var(--cyan);
+  border-color: var(--cyan);
+}
+
+.admin-updates-module .btn-info:hover:not(:disabled) {
+  color: #062434 !important;
+  background: #80f3ff;
+  border-color: #80f3ff;
+  box-shadow: 0 5px 18px rgba(72, 217, 238, 0.25);
+}
+
+.admin-updates-module .btn-outline-info {
+  color: var(--cyan);
+  border-color: var(--cyan);
+}
+
+.admin-updates-module .btn-outline-info:hover:not(:disabled) {
+  color: #062434;
+  background: var(--cyan);
+}
+
+.admin-updates-module .btn-outline-secondary {
+  color: #c5d4df;
+  border-color: #607989;
+}
+
+.admin-updates-module .btn-outline-secondary:hover:not(:disabled) {
+  color: white;
+  background: #29495c;
+  border-color: #8ca4b3;
+}
+
+.admin-updates-module .btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* =========================================
+   SUCCESS AND ERROR MESSAGES
+========================================= */
+
+.admin-updates-module .alert {
+  border-radius: 10px;
+  padding: 13px 16px;
+  font-size: 13px;
+  animation: updatesSlideUp 0.3s ease both;
+}
+
+.admin-updates-module .alert-success {
+  color: #a7f3c0;
+  background: rgba(34, 197, 94, 0.1);
+  border: 1px solid rgba(34, 197, 94, 0.35);
+}
+
+.admin-updates-module .alert-danger {
+  color: #fecaca;
+  background: rgba(239, 68, 68, 0.1);
+  border: 1px solid rgba(239, 68, 68, 0.35);
+}
+
+/* =========================================
+   ANIMATIONS
+========================================= */
+
+@keyframes updatesFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes updatesSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* =========================================
+   RESPONSIVE DESIGN
+========================================= */
+
+@media (max-width: 767px) {
+  .admin-updates-module .card-header {
+    padding: 16px;
+  }
+
+  .admin-updates-module .card-body {
+    padding: 17px !important;
+  }
+
+  .admin-updates-module .row:has(> [class*="col"] > label.border.rounded-3) {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .admin-updates-module .btn {
+    font-size: 12px;
+  }
+
+  .admin-updates-module .d-flex.justify-content-end {
+    width: 100%;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1050px) {
+  .admin-updates-module .row:has(> [class*="col"] > label.border.rounded-3) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ACCESSIBILITY */
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-updates-module,
+  .admin-updates-module * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

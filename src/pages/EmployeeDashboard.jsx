@@ -10,6 +10,14 @@ import {
   AlertTriangle, History, Lock
 } from "lucide-react";
 import "./EmployeeDashboard.css";
+import { MaterialReactTable } from "material-react-table";
+import {
+  connectNotificationSocket,
+  disconnectNotificationSocket
+} from "../services/notificationSocket";
+
+import EmployeeNotifications from "../components/EmployeeNotifications";
+import { subscribeToNewNotifications } from "../services/notificationSocket";
 
 /* ---------- Constants & storage helpers ---------- */
 const SESSION_KEY = "nivsee_employee_session";
@@ -122,16 +130,17 @@ const [toast, setToast] = useState(null);
 const [activeModule, setActiveModule] = useState("Dashboard");
 const [employeeProfile, setEmployeeProfile] = useState(null);
 const [profileLoading, setProfileLoading] = useState(true);
+const [notificationUnreadCount, setNotificationUnreadCount] = useState(0);
 
 const menuItems = [
   { name: "Dashboard", icon: "bi-grid" },
+    { name: "Notifications", icon: "bi-bell" },
   { name: "Attendance", icon: "bi-clock-history" },
   { name: "My Profile", icon: "bi-person" },
   { name: "Work Updates", icon: "bi-clipboard-check" },
   { name: "Tasks & Projects", icon: "bi-kanban" },
   { name: "Leave Management", icon: "bi-calendar-check" },
-  { name: "Change Password", icon: "bi-key" },
-  { name: "Logout", icon: "bi-box-arrow-right" }
+  { name: "Change Password", icon: "bi-key" }
 ];
 
   // Route protection
@@ -150,6 +159,22 @@ const menuItems = [
     }, 1000);
     return () => clearInterval(id);
   }, []);
+
+
+  // Connect employee to real-time notifications
+useEffect(() => {
+  const token = localStorage.getItem("nivsee_employee_token");
+
+  if (!token || session?.role !== "employee") {
+    return;
+  }
+
+  connectNotificationSocket(token);
+
+  return () => {
+    disconnectNotificationSocket();
+  };
+}, [session]);;
 
  // Load attendance records from reporting.json
 useEffect(() => {
@@ -229,6 +254,31 @@ useEffect(() => {
   }
   // eslint-disable-next-line react-hooks/exhaustive-deps
 }, [todayRecord?.date, todayRecord?.report]);
+
+
+useEffect(() => {
+  const fetchUnreadCount = async () => {
+    try {
+      const response = await api.getEmployeeUnreadNotificationCount();
+
+      setNotificationUnreadCount(
+        response.unreadCount ?? response.count ?? 0
+      );
+    } catch (error) {
+      console.error("Unread count error:", error);
+    }
+  };
+
+  fetchUnreadCount();
+
+  const unsubscribe = subscribeToNewNotifications(() => {
+    setNotificationUnreadCount((previous) => previous + 1);
+  });
+
+  return unsubscribe;
+}, []);
+
+
 
   // Update today's attendance record in reporting.json
 const updateToday = async (updates) => {
@@ -473,15 +523,17 @@ await updateToday({
   }
 };
 const handleLogout = () => {
-    // Remove employee authentication data
-    localStorage.removeItem("nivsee_employee_token");
-    localStorage.removeItem("nivsee_employee_session");
-    localStorage.removeItem("nivsee_employee_id");
+  // Disconnect the employee notification socket
+  disconnectNotificationSocket();
 
-    // Navigate to employee login
-    navigate("/login/employee", { replace: true });
+  // Clear employee authentication data
+  localStorage.removeItem("nivsee_employee_token");
+  localStorage.removeItem("nivsee_employee_session");
+  localStorage.removeItem("nivsee_employee_id");
+
+  // Redirect and reload the application
+  window.location.replace("/login/employee");
 };
-
   const onField = (e) => {
     setReport((p) => ({ ...p, [e.target.name]: e.target.value }));
     if (errors[e.target.name]) setErrors((p) => ({ ...p, [e.target.name]: undefined }));
@@ -517,21 +569,38 @@ const handleLogout = () => {
           </div>
 
           <nav className="emp-navigation" aria-label="Employee dashboard navigation">
-            {menuItems.map((item) => (
-              <button
-                type="button"
-                key={item.name}
-                className={`emp-menu-btn ${activeModule === item.name ? "active" : ""}`}
-                onClick={() => item.name === "Logout" ? handleLogout() : setActiveModule(item.name)}
-              >
-                <i className={`bi ${item.icon}`} />
-                <span>{item.name}</span>
-                {activeModule === item.name && item.name !== "Logout" && (
-                  <i className="bi bi-chevron-right emp-menu-arrow" />
-                )}
-              </button>
-            ))}
+          {menuItems.map((item) => (
+  <button
+    key={item.name}
+    onClick={() => setActiveModule(item.name)}
+    className={`sidebar-menu-item ${
+  activeModule === item.name ? "active" : ""
+}`}
+  >
+    <i className={`bi ${item.icon}`}></i>
+
+    <span>{item.name}</span>
+
+    {item.name === "Notifications" &&
+      notificationUnreadCount > 0 && (
+        <span className="notification-sidebar-badge">
+          {notificationUnreadCount > 99
+            ? "99+"
+            : notificationUnreadCount}
+        </span>
+      )}
+  </button>
+))}
           </nav>
+  
+  <button
+    type="button"
+    className="emp-topbar-logout mt-5"
+    onClick={handleLogout}
+  >
+    <LogOut size={12} />
+    Logout
+  </button>
 
           <div className="emp-sidebar-footer">
             <span className="emp-sidebar-dot" />
@@ -552,15 +621,21 @@ const handleLogout = () => {
               <p>{formatDate(today)}</p>
             </div>
             <div className="emp-topbar-right">
-              <span className={`emp-status ${statusClass}`}>
-                <span className="emp-dot" />
-                {statusIcon}
-                {status}
-              </span>
-              <button type="button" className="emp-logout" onClick={handleLogout}>
-                <LogOut size={16} /> Logout
-              </button>
-            </div>
+  <span className={`emp-status ${statusClass}`}>
+    <span className="emp-dot" />
+    {statusIcon}
+    {status}
+  </span>
+
+  <button
+    type="button"
+    className="emp-topbar-logout"
+    onClick={handleLogout}
+  >
+    <LogOut size={16} />
+    Logout
+  </button>
+</div>
           </motion.div>
 
           {activeModule === "Dashboard" && (
@@ -614,22 +689,65 @@ const handleLogout = () => {
                 </div>
               </div>
 
-              <div className="emp-card emp-quick-card mt-4">
-                <h5 className="emp-card-title"><BadgeCheck size={19} /> Quick Actions</h5>
-                <div className="emp-quick-actions">
-                  <button type="button" onClick={() => setActiveModule("Attendance")}>
-                    <Timer size={18} /> Attendance
-                  </button>
-                  <button type="button" onClick={() => setActiveModule("Work Updates")}>
-                    <ClipboardList size={18} /> Work Updates
-                  </button>
-                  <button type="button" onClick={() => setActiveModule("My Profile")}>
-                    <UserRound size={18} /> My Profile
-                  </button>
-                </div>
-              </div>
+<div className="emp-card emp-quick-card mt-4">
+  <h5 className="emp-card-title">
+    <BadgeCheck size={19} /> Quick Actions
+  </h5>
+
+  <div className="emp-quick-actions">
+
+    <button
+      type="button"
+      onClick={() => setActiveModule("Attendance")}
+    >
+      <Timer size={18} />
+      Attendance
+    </button>
+
+    <button
+      type="button"
+      onClick={() => setActiveModule("My Profile")}
+    >
+      <UserRound size={18} />
+      My Profile
+    </button>
+
+    <button
+      type="button"
+      onClick={() => setActiveModule("Tasks & Projects")}
+    >
+      <ClipboardList size={18} />
+      Tasks & Projects
+    </button>
+
+    <button
+      type="button"
+      onClick={() => setActiveModule("Leave Management")}
+    >
+      <CalendarDays size={18} />
+      Leave Management
+    </button>
+
+    <button
+      type="button"
+      onClick={() => setActiveModule("Work Updates")}
+    >
+      <ClipboardList size={18} />
+      Work Updates
+    </button>
+
+  </div>
+</div>
+
             </motion.div>
           )}
+
+
+{activeModule === "Notifications" && (
+  <EmployeeNotifications
+    onUnreadCountChange={setNotificationUnreadCount}
+  />
+)}
 
           {activeModule === "Attendance" && (
             <motion.div
@@ -823,99 +941,215 @@ const handleLogout = () => {
     </motion.div>
   </div>
 
-  {/* Attendance History - Full Width */}
-  <div className="col-12">
-    <motion.div
-      className="emp-card"
-      initial={{ opacity: 0, y: 25 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.5, delay: 0.25 }}
-    >
-      <h5 className="emp-card-title">
-        <History size={18} /> Attendance History
-      </h5>
+       
 
-      {history.length === 0 ? (
-        <div className="emp-empty small">
-          <p>No attendance records yet.</p>
-        </div>
-      ) : (
-        <div className="emp-table-wrap">
-          <table className="emp-table">
-            <thead>
-              <tr>
-                <th>Date</th>
-                <th>Check-In</th>
-                <th>Check-Out</th>
-                <th>Worked</th>
-                <th>Status</th>
-                <th>Report</th>
-              </tr>
-            </thead>
 
-            <tbody>
-              {history.map((r) => {
-                const isToday = r.date === today;
+{/* Attendance History - MRT Table */}
+<div className="col-12">
+  <motion.div
+    className="emp-card emp-history-card"
+    initial={{ opacity: 0, y: 25 }}
+    animate={{ opacity: 1, y: 0 }}
+    transition={{ duration: 0.5, delay: 0.25 }}
+  >
+    <h5 className="emp-card-title">
+      <History size={18} /> Attendance History
+    </h5>
 
-                const st = r.checkOut
+    {history.length === 0 ? (
+      <div className="emp-empty small">
+        <p>No attendance records yet.</p>
+      </div>
+    ) : (
+      <div className="emp-attendance-mrt">
+        <MaterialReactTable
+          columns={[
+            {
+              accessorFn: (row) => formatDate(row.date),
+              id: "date",
+              header: "Date",
+              size: 180,
+            },
+            {
+              accessorFn: (row) =>
+                row.checkInTime ||
+                (typeof row.checkIn === "number"
+                  ? formatTime(row.checkIn)
+                  : row.checkIn || "--"),
+              id: "checkIn",
+              header: "Check-In",
+            },
+            {
+              accessorFn: (row) =>
+                row.checkOutTime ||
+                (typeof row.checkOut === "number"
+                  ? formatTime(row.checkOut)
+                  : row.checkOut || "--"),
+              id: "checkOut",
+              header: "Check-Out",
+            },
+            {
+              accessorFn: (row) => {
+                const endTime =
+                  row.checkOut || (row.date === today ? now : row.checkIn);
+
+                const worked = endTime - row.checkIn;
+
+                return Number.isFinite(worked) && worked >= 0
+                  ? formatDuration(worked)
+                  : "--";
+              },
+              id: "worked",
+              header: "Worked",
+            },
+            {
+              accessorFn: (row) => {
+                const isToday = row.date === today;
+
+                return row.checkOut
                   ? "Checked Out"
                   : isToday
                   ? status
                   : "Missed Check-Out";
+              },
+              id: "status",
+              header: "Status",
+              Cell: ({ cell }) => {
+                const value = cell.getValue();
 
-                const worked =
-                  (r.checkOut || (isToday ? now : r.checkIn)) -
-                  r.checkIn;
+                const className = value
+                  .toLowerCase()
+                  .replace(/\s+/g, "-");
 
                 return (
-                  <tr key={r.date}>
-                    <td data-label="Date">
-                      {formatDate(r.date)}
-                    </td>
-
-                    <td data-label="Check-In">
-                      {r.checkInTime ||
-                        (typeof r.checkIn === "number"
-                          ? formatTime(r.checkIn)
-                          : r.checkIn || "--")}
-                    </td>
-
-                    <td data-label="Check-Out">
-                      {r.checkOutTime ||
-                        (typeof r.checkOut === "number"
-                          ? formatTime(r.checkOut)
-                          : r.checkOut || "--")}
-                    </td>
-
-                    <td data-label="Worked">
-                      {typeof worked === "number" &&
-                      Number.isFinite(worked)
-                        ? formatDuration(worked)
-                        : "--"}
-                    </td>
-
-                    <td data-label="Status">
-                      <b
-                        className={`pill ${st
-                          .toLowerCase()
-                          .replace(/\s+/g, "-")}`}
-                      >
-                        {st}
-                      </b>
-                    </td>
-
-                    <td data-label="Report">
-                      {r.reportSubmitted ? "Submitted" : "Pending"}
-                    </td>
-                  </tr>
+                  <span className={`emp-mrt-status ${className}`}>
+                    {value}
+                  </span>
                 );
-              })}
-            </tbody>
-          </table>
-        </div>
-      )}
-    </motion.div>
-  </div>
+              },
+            },
+            {
+              accessorFn: (row) =>
+                row.reportSubmitted ? "Submitted" : "Pending",
+              id: "report",
+              header: "Work Report",
+              Cell: ({ cell }) => {
+                const submitted = cell.getValue() === "Submitted";
+
+                return (
+                  <span
+                    className={`emp-mrt-status ${
+                      submitted ? "submitted" : "pending"
+                    }`}
+                  >
+                    {cell.getValue()}
+                  </span>
+                );
+              },
+            },
+          ]}
+          data={history}
+          enableColumnFilters
+          enableGlobalFilter
+          enableSorting
+          enablePagination
+          enableDensityToggle={false}
+          enableFullScreenToggle={false}
+          initialState={{
+            density: "comfortable",
+            pagination: {
+              pageIndex: 0,
+              pageSize: 5,
+            },
+          }}
+          muiTablePaperProps={{
+            elevation: 0,
+            sx: {
+              backgroundColor: "transparent",
+              color: "#E8F5FA",
+              border: "1px solid #59F2FE26",
+              borderRadius: "14px",
+              overflow: "hidden",
+            },
+          }}
+          muiTableContainerProps={{
+            sx: {
+              backgroundColor: "#08202F",
+              maxWidth: "100%",
+              overflowX: "auto",
+            },
+          }}
+          muiTableHeadCellProps={{
+            sx: {
+              backgroundColor: "#0C3045",
+              color: "#59F2FE",
+              fontSize: "12px",
+              fontWeight: 700,
+              borderBottom: "1px solid #59F2FE33",
+              whiteSpace: "nowrap",
+            },
+          }}
+          muiTableBodyCellProps={{
+            sx: {
+              backgroundColor: "#08202F",
+              color: "#E8F5FA",
+              fontSize: "13px",
+              borderBottom: "1px solid #ffffff12",
+              whiteSpace: "nowrap",
+            },
+          }}
+          muiTableBodyRowProps={{
+            sx: {
+              "&:hover td": {
+                backgroundColor: "#10384A",
+              },
+            },
+          }}
+          muiTopToolbarProps={{
+            sx: {
+              backgroundColor: "#0C3045",
+              color: "#E8F5FA",
+              "& .MuiSvgIcon-root": {
+                color: "#59F2FE",
+              },
+            },
+          }}
+          muiBottomToolbarProps={{
+            sx: {
+              backgroundColor: "#0C3045",
+              color: "#B7CAD5",
+              "& .MuiSvgIcon-root": {
+                color: "#59F2FE",
+              },
+            },
+          }}
+          muiSearchTextFieldProps={{
+            placeholder: "Search attendance...",
+            size: "small",
+            variant: "outlined",
+            sx: {
+              "& .MuiOutlinedInput-root": {
+                color: "#FFFFFF",
+                backgroundColor: "#071B2B",
+                "& fieldset": {
+                  borderColor: "#59F2FE35",
+                },
+                "&:hover fieldset": {
+                  borderColor: "#59F2FE",
+                },
+                "&.Mui-focused fieldset": {
+                  borderColor: "#59F2FE",
+                },
+              },
+            },
+          }}
+        />
+      </div>
+    )}
+  </motion.div>
+</div>
+
+
 
 </div>
 

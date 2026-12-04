@@ -1728,3 +1728,146 @@
 .employee-task-history-screenshots small {
   color: #aaa;
 }
+
+/* =========================================
+   EMPLOYEE TASK HISTORY - STATUS BADGES
+========================================= */
+
+.employee-task-history-mrt .employee-task-status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 85px;
+  padding: 7px 13px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: nowrap;
+  border: 1px solid transparent;
+}
+
+/* Pending */
+.employee-task-history-mrt .employee-task-status.status-pending {
+  color: #FFC66D !important;
+  background: rgba(255, 198, 109, 0.13) !important;
+  border-color: rgba(255, 198, 109, 0.4) !important;
+}
+
+/* In Progress */
+.employee-task-history-mrt .employee-task-status.status-in-progress {
+  color: #59F2FE !important;
+  background: rgba(89, 242, 254, 0.12) !important;
+  border-color: rgba(89, 242, 254, 0.4) !important;
+}
+
+/* On Hold */
+.employee-task-history-mrt .employee-task-status.status-on-hold {
+  color: #FF9999 !important;
+  background: rgba(255, 153, 153, 0.12) !important;
+  border-color: rgba(255, 153, 153, 0.4) !important;
+}
+
+/* Completed */
+.employee-task-history-mrt .employee-task-status.status-completed {
+  color: #36E6A0 !important;
+  background: rgba(54, 230, 160, 0.12) !important;
+  border-color: rgba(54, 230, 160, 0.4) !important;
+}
+
+/* Fallback for unknown statuses */
+.employee-task-history-mrt .employee-task-status:not(
+  .status-pending,
+  .status-in-progress,
+  .status-on-hold,
+  .status-completed
+) {
+  color: #D4E6EE !important;
+  background: rgba(212, 230, 238, 0.1) !important;
+  border-color: rgba(212, 230, 238, 0.3) !important;
+}
+
+/* Task action warning toast */
+.employee-task-toast {
+  position: fixed;
+  top: 25px;
+  right: 25px;
+  z-index: 9999;
+
+  display: flex;
+  align-items: center;
+  gap: 13px;
+
+  width: min(420px, calc(100vw - 30px));
+  padding: 16px;
+
+  background: #10283a;
+  border: 1px solid #f59e0b;
+  border-left: 4px solid #f59e0b;
+  border-radius: 12px;
+
+  color: #ffffff;
+  box-shadow: 0 10px 35px rgba(0, 0, 0, 0.35);
+
+  animation: taskToastSlide 0.3s ease;
+}
+
+.employee-task-toast-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+
+  border-radius: 50%;
+  background: #f59e0b20;
+  color: #fbbf24;
+
+  font-weight: 800;
+}
+
+.employee-task-toast strong {
+  display: block;
+  color: #fbbf24;
+  font-size: 13px;
+  margin-bottom: 4px;
+}
+
+.employee-task-toast p {
+  margin: 0;
+  color: #d5e5ef;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.employee-task-toast button {
+  margin-left: auto;
+  align-self: flex-start;
+
+  background: transparent;
+  border: none;
+  color: #ffffff;
+  font-size: 22px;
+  cursor: pointer;
+}
+
+@keyframes taskToastSlide {
+  from {
+    opacity: 0;
+    transform: translateX(25px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@media (max-width: 576px) {
+  .employee-task-toast {
+    top: 12px;
+    right: 15px;
+  }
+}

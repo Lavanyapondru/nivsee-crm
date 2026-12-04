@@ -259,6 +259,42 @@ const employeeTaskRequest = async (endpoint, options = {}) => {
   return data;
 };
 
+// ==========================================
+// PROTECTED EMPLOYEE NOTIFICATION API
+// ==========================================
+
+const employeeNotificationRequest = async (endpoint, options = {}) => {
+  const token = localStorage.getItem("nivsee_employee_token");
+
+  if (!token) {
+    throw new Error("Employee token not found. Please login again.");
+  }
+
+  const response = await fetch(
+    `${API_URL}/api/notifications${endpoint}`,
+    {
+      ...options,
+      headers: {
+        ...(options.body
+          ? { "Content-Type": "application/json" }
+          : {}),
+        ...options.headers,
+        Authorization: `Bearer ${token}`,
+      },
+    }
+  );
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(
+      data.message || "Employee notification request failed"
+    );
+  }
+
+  return data;
+};
+
 const mapTaskFromBackend = (task) => ({
   ...task,
   id: task.id,
@@ -569,6 +605,42 @@ addEmployee: async (formData) => {
     return data;
 },
 
+
+// ============================================
+// ADMIN UPDATES
+// ============================================
+
+// Send an update to all employees or one employee
+sendAdminUpdate: async (updateData) => {
+    const token = localStorage.getItem("nivsee_admin_token");
+
+    if (!token) {
+        throw new Error("Admin token not found. Please login again.");
+    }
+
+    const response = await fetch(
+        `${API_URL}/api/admin/updates`,
+        {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                Authorization: `Bearer ${token}`
+            },
+            body: JSON.stringify(updateData)
+        }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+        throw new Error(
+            data.message || "Unable to send Admin update."
+        );
+    }
+
+    return data;
+},
+ 
 
 // Update employee using Node.js + MySQL backend
 updateEmployee: async (employeeId, formData) => {
@@ -1114,6 +1186,7 @@ pauseMyTask: async (taskId) => {
 },
 
 // Submit completed task, work update and screenshots
+// Submit completed task, work update and screenshots
 submitMyTask: async (taskId, formData) => {
   return await employeeTaskRequest(
     `/${encodeURIComponent(taskId)}/submit`,
@@ -1122,6 +1195,41 @@ submitMyTask: async (taskId, formData) => {
       body: formData,
     }
   );
+},
+
+// ==========================================
+// EMPLOYEE NOTIFICATION APIs
+// ==========================================
+
+// Get notification history
+getEmployeeNotifications: async () => {
+  return await employeeNotificationRequest("/my", {
+    method: "GET",
+  });
+},
+
+// Get unread notification count
+getEmployeeUnreadNotificationCount: async () => {
+  return await employeeNotificationRequest("/unread-count", {
+    method: "GET",
+  });
+},
+
+// Mark one notification as read
+markEmployeeNotificationAsRead: async (notificationId) => {
+  return await employeeNotificationRequest(
+    `/${encodeURIComponent(notificationId)}/read`,
+    {
+      method: "PATCH",
+    }
+  );
+},
+
+// Mark all notifications as read
+markAllEmployeeNotificationsAsRead: async () => {
+  return await employeeNotificationRequest("/read-all", {
+    method: "PATCH",
+  });
 },
 
 };
@@ -1157,5 +1265,9 @@ const adminTaskRequest = async (endpoint, options = {}) => {
   }
 
   return data;
+
+  
 };
+
+
 

@@ -52,7 +52,7 @@ const [historyTo, setHistoryTo] = useState("");
 const [screenshots, setScreenshots] = useState({});
 const [taskAttachments, setTaskAttachments] = useState({});
 const [attachmentLoadingTaskId, setAttachmentLoadingTaskId] = useState(null);
-
+const [taskToast, setTaskToast] = useState(null);
   const loadTasks = async () => {
     try {
       setLoading(true);
@@ -83,6 +83,16 @@ const [attachmentLoadingTaskId, setAttachmentLoadingTaskId] = useState(null);
     loadTasks();
   }, []);
   
+  useEffect(() => {
+  if (!taskToast) return;
+
+  const timer = setTimeout(() => {
+    setTaskToast(null);
+  }, 3500);
+
+  return () => clearTimeout(timer);
+}, [taskToast]);
+
   // Today's date
 const todayDateKey = getTaskDateKey(new Date());
 
@@ -212,74 +222,124 @@ const handleViewTaskScreenshot = async (attachment) => {
     );
   };
 
-  const handleTaskAction = async (task, action) => {
-    try {
-      setSavingTaskId(task.id);
-      setError("");
-      setSuccessMessage("");
+ 
+const handleTaskAction = async (task, action) => {
 
-      let response;
+  // =====================================
+  // PREVENT MULTIPLE ACTIVE TASKS
+  // =====================================
+  if (action === "start") {
+    const activeTask = tasks.find(
+      (item) =>
+        String(item.id) !== String(task.id) &&
+        item.status === "In Progress"
+    );
 
-      if (action === "start") {
-        response = await api.startMyTask(task.id);
-      } else if (action === "pause") {
-        response = await api.pauseMyTask(task.id);
-      } else if (action === "submit") {
-  const message = drafts[task.id]?.message?.trim() || "";
+    if (activeTask) {
+      setTaskToast({
+        type: "warning",
+        message: `Please pause or submit "${activeTask.taskName}" before starting another task.`,
+      });
 
-  // 1. Validate the work update
-  if (!message) {
-    setError("Please enter your work update before submitting.");
-    return;
+      return;
+    }
   }
 
-  // 2. Get selected screenshots for this task
-  const selectedScreenshots = screenshots[task.id] || [];
+  try {
+    setSavingTaskId(task.id);
+    setError("");
+    setSuccessMessage("");
+    setTaskToast(null);
 
-  // 3. Enforce mandatory screenshot upload
-  if (selectedScreenshots.length === 0) {
-    setError("Please upload at least one task screenshot before submitting.");
-    return;
-  }
+    let response;
 
-  // 4. Create FormData
-  const formData = new FormData();
+    // =====================================
+    // START TASK
+    // =====================================
+    if (action === "start") {
+      response = await api.startMyTask(task.id);
+    }
 
-  // Append employee work description
-  formData.append("employeeMessage", message);
+    // =====================================
+    // PAUSE TASK
+    // =====================================
+    else if (action === "pause") {
+      response = await api.pauseMyTask(task.id);
+    }
 
-  // Append every selected screenshot
-  selectedScreenshots.forEach((file) => {
-    formData.append("screenshots", file);
-  });
+    // =====================================
+    // SUBMIT / COMPLETE TASK
+    // =====================================
+    else if (action === "submit") {
 
-  // 5. Send FormData to the backend
-  await api.submitMyTask(task.id, formData);
-}
+      const message = drafts[task.id]?.message?.trim() || "";
 
-      const updatedTask =
-        response?.task || response?.data || response;
-
-      if (updatedTask?.id) {
-        updateTaskInTable(updatedTask);
-      } else {
-        await loadTasks();
+      // Validate work update
+      if (!message) {
+        setError("Please enter your work update before submitting.");
+        return;
       }
 
-      const messages = {
-        start: "Task started successfully.",
-        pause: "Task paused successfully.",
-        submit: "Task completed and submitted successfully.",
-      };
+      // Validate screenshots
+      const selectedScreenshots = screenshots[task.id] || [];
 
-      setSuccessMessage(messages[action]);
-    } catch (err) {
-      console.error("Task action failed:", err);
-      setError(err.message || "Unable to update task. Please try again.");
-    } finally {
-      setSavingTaskId(null);
+      if (selectedScreenshots.length === 0) {
+        setError("Please upload at least one task screenshot before submitting.");
+        return;
+      }
+
+      // Create FormData
+      const formData = new FormData();
+
+      formData.append("employeeMessage", message);
+
+      selectedScreenshots.forEach((file) => {
+        formData.append("screenshots", file);
+      });
+
+      response = await api.submitMyTask(task.id, formData);
     }
-  };
+
+    // =====================================
+    // UPDATE TASK TABLE
+    // =====================================
+    const updatedTask =
+      response?.task || response?.data || response;
+
+    if (updatedTask?.id) {
+      updateTaskInTable(updatedTask);
+    } else {
+      await loadTasks();
+    }
+
+    // =====================================
+    // SUCCESS MESSAGE
+    // =====================================
+    const messages = {
+      start: "Task started successfully.",
+      pause: "Task paused successfully. You can now start another task.",
+      submit: "Task completed and submitted successfully.",
+    };
+
+    setSuccessMessage(messages[action]);
+
+    // Clear screenshots after successful submission
+    if (action === "submit") {
+      setScreenshots((previous) => {
+        const updated = { ...previous };
+        delete updated[task.id];
+        return updated;
+      });
+    }
+
+  } catch (err) {
+    console.error("Task action failed:", err);
+    setError(err.message || "Unable to update task. Please try again.");
+  } finally {
+    setSavingTaskId(null);
+  }
+};
+
 
 
 const columns = [
@@ -594,7 +654,26 @@ const columns = [
   }
 
   return (
+    
     <div className="emp-card employee-tasks-card">
+      {taskToast && (
+  <div className={`employee-task-toast ${taskToast.type}`}>
+    <span className="employee-task-toast-icon">!</span>
+
+    <div>
+      <strong>Task Action Required</strong>
+      <p>{taskToast.message}</p>
+    </div>
+
+    <button
+      type="button"
+      onClick={() => setTaskToast(null)}
+      aria-label="Close notification"
+    >
+      &times;
+    </button>
+  </div>
+)}
       <h3>My Assigned Tasks</h3>
 
       {error && <p className="task-error">{error}</p>}
@@ -659,10 +738,53 @@ const columns = [
                 pageSize: 5,
               },
             }}
-            muiTablePaperProps={{
-              className: "employee-task-mrt-paper",
-              elevation: 0,
-            }}
+           
+muiTableHeadCellProps={{
+  sx: {
+    backgroundColor: "#0C3045",
+    color: "#59F2FE",
+    fontSize: "12px",
+    fontWeight: 700,
+    borderBottom: "1px solid #59F2FE55",
+    borderRight: "none",
+    whiteSpace: "nowrap",
+
+    "& .MuiSvgIcon-root": {
+      color: "#FFFFFF !important",
+      opacity: 1,
+    },
+
+    "& .MuiIconButton-root": {
+      color: "#FFFFFF !important",
+    },
+  },
+}}
+
+muiTableBodyCellProps={{
+  sx: {
+    backgroundColor: "#08202F",
+    color: "#E8F5FA",
+    fontSize: "13px",
+    borderBottom: "1px solid #59F2FE35",
+    borderRight: "none",
+    whiteSpace: "nowrap",
+  },
+}}
+
+muiTableBodyRowProps={{
+  sx: {
+    "&:nth-of-type(even) td": {
+      backgroundColor: "#0A2637",
+    },
+    "&:hover td": {
+      backgroundColor: "#10384A !important",
+    },
+    "&:last-child td": {
+      borderBottom: "none",
+    },
+  },
+}}
+
           />
 
         </div>

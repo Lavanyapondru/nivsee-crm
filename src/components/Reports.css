@@ -612,3 +612,149 @@
     padding: 15px;
   }
 }
+
+.coming-soon-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 420px;
+  padding: 30px;
+}
+
+.coming-soon-card {
+  width: 100%;
+  max-width: 520px;
+  padding: 45px 30px;
+  text-align: center;
+  background: #101c2d;
+  border: 1px solid #4d6786;
+  border-radius: 16px;
+  color: #fff;
+}
+
+.coming-soon-icon {
+  width: 75px;
+  height: 75px;
+  margin: 0 auto 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: #19334b;
+  color: #38bdf8;
+}
+
+.coming-soon-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: 20px;
+  background: #19334b;
+  color: #38bdf8;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.coming-soon-card h3 {
+  margin: 20px 0 12px;
+  font-size: 24px;
+}
+
+.coming-soon-card p {
+  color: #a8b6c8;
+  line-height: 1.7;
+  font-size: 14px;
+}
+
+.coming-soon-progress {
+  height: 5px;
+  background: #263b54;
+  border-radius: 10px;
+  margin: 25px 0 12px;
+  overflow: hidden;
+}
+
+.coming-soon-progress span {
+  display: block;
+  width: 35%;
+  height: 100%;
+  background: #38bdf8;
+  border-radius: 10px;
+}
+
+.coming-soon-card small {
+  color: #94a3b8;
+}
+
+/* Coming Soon Card */
+.coming-soon-card {
+  transition: transform 0.3s ease,
+              box-shadow 0.3s ease,
+              border-color 0.3s ease;
+  cursor: default;
+}
+
+/* Card hover */
+.coming-soon-card:hover {
+  transform: translateY(-6px);
+  border-color: #38bdf8;
+  box-shadow: 0 12px 30px rgba(56, 189, 248, 0.15);
+}
+
+/* Icon hover */
+.coming-soon-icon {
+  transition: transform 0.35s ease,
+              background 0.35s ease;
+}
+
+.coming-soon-card:hover .coming-soon-icon {
+  transform: rotate(10deg) scale(1.08);
+  background: #164e63;
+}
+
+/* Heading hover */
+.coming-soon-card h3 {
+  transition: color 0.3s ease;
+}
+
+.coming-soon-card:hover h3 {
+  color: #38bdf8;
+}
+
+/* Badge hover */
+.coming-soon-badge {
+  transition: background 0.3s ease,
+              transform 0.3s ease;
+}
+
+.coming-soon-card:hover .coming-soon-badge {
+  background: #164e63;
+  transform: scale(1.05);
+}
+
+/* Progress animation */
+.coming-soon-progress span {
+  animation: comingSoonPulse 2s ease-in-out infinite;
+}
+
+@keyframes comingSoonPulse {
+  0%, 100% {
+    opacity: 0.65;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+/* Accessibility */
+@media (prefers-reduced-motion: reduce) {
+  .coming-soon-card,
+  .coming-soon-icon,
+  .coming-soon-card h3,
+  .coming-soon-badge,
+  .coming-soon-progress span {
+    transition: none;
+    animation: none;
+  }
+}

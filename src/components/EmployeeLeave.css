@@ -312,3 +312,117 @@
 .leave-alert-close:hover {
   color: #0d0d0e;
 }
+/* =========================================
+   EMPLOYEE LEAVE - MRT ICON & PAGINATION FIX
+========================================= */
+
+/* Filter, search, sort and toolbar icons */
+.leave-mrt-wrap .MuiIconButton-root,
+.leave-mrt-wrap .MuiIconButton-root .MuiSvgIcon-root,
+.leave-mrt-wrap .MuiTableSortLabel-root,
+.leave-mrt-wrap .MuiTableSortLabel-root .MuiSvgIcon-root {
+  color: #59F2FE !important;
+}
+
+/* Toolbar text and labels */
+.leave-mrt-wrap .MuiToolbar-root,
+.leave-mrt-wrap .MuiToolbar-root .MuiTypography-root {
+  color: #ffffff !important;
+}
+
+/* Rows per page label */
+.leave-mrt-wrap .MuiTablePagination-selectLabel {
+  color: #ffffff !important;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  opacity: 1 !important;
+}
+
+/* Selected rows-per-page value */
+.leave-mrt-wrap .MuiTablePagination-select,
+.leave-mrt-wrap .MuiTablePagination-select .MuiSelect-select {
+  color: #59F2FE !important;
+}
+
+/* Dropdown arrow */
+.leave-mrt-wrap .MuiTablePagination-selectIcon,
+.leave-mrt-wrap .MuiSelect-icon {
+  color: #59F2FE !important;
+}
+
+/* Pagination information */
+.leave-mrt-wrap .MuiTablePagination-displayedRows {
+  color: #ffffff !important;
+  opacity: 1 !important;
+}
+
+/* Pagination navigation icons */
+.leave-mrt-wrap .MuiTablePagination-actions .MuiIconButton-root,
+.leave-mrt-wrap .MuiTablePagination-actions .MuiSvgIcon-root {
+  color: #59F2FE !important;
+}
+
+/* Disabled pagination icons */
+.leave-mrt-wrap .MuiTablePagination-actions .MuiIconButton-root.Mui-disabled,
+.leave-mrt-wrap .MuiTablePagination-actions .MuiIconButton-root.Mui-disabled .MuiSvgIcon-root {
+  color: #4ee3ee !important;
+}
+
+/* Dropdown menu */
+.MuiPopover-root .MuiPaper-root {
+  background-color: #092337 !important;
+  color: #ffffff !important;
+}
+
+.MuiMenuItem-root {
+  color: #ffffff !important;
+}
+
+.MuiMenuItem-root:hover,
+.MuiMenuItem-root.Mui-selected {
+  background-color: #17465e !important;
+  color: #59F2FE !important;
+}
+
+/* Employee Leave - Rows per page visibility fix */
+
+.leave-mrt-wrap .MuiTablePagination-root .MuiTablePagination-selectLabel,
+.leave-mrt-wrap .MuiTablePagination-root p.MuiTypography-root {
+  color: #ffffff !important;
+  opacity: 1 !important;
+  font-weight: 600 !important;
+}
+
+/* Selected page size */
+.leave-mrt-wrap .MuiTablePagination-root .MuiTablePagination-select,
+.leave-mrt-wrap .MuiTablePagination-root .MuiSelect-select {
+  color: #59F2FE !important;
+  -webkit-text-fill-color: #59F2FE !important;
+}
+
+/* Dropdown arrow */
+.leave-mrt-wrap .MuiTablePagination-root .MuiSelect-icon {
+  color: #59F2FE !important;
+}
+/* FIX: Employee Leave MRT - Rows per page label */
+
+.leave-mrt-wrap .MuiTablePagination-root,
+.leave-mrt-wrap .MuiTablePagination-root * {
+  color: #ffffff !important;
+}
+
+.leave-mrt-wrap .MuiTablePagination-root .MuiTablePagination-selectLabel {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+  opacity: 1 !important;
+  font-weight: 600 !important;
+}
+
+.leave-mrt-wrap .MuiTablePagination-root .MuiSelect-select {
+  color: #59F2FE !important;
+  -webkit-text-fill-color: #59F2FE !important;
+}
+
+.leave-mrt-wrap .MuiTablePagination-root .MuiSvgIcon-root {
+  color: #59F2FE !important;
+}
