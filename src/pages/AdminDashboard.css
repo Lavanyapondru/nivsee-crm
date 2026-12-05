@@ -465,3 +465,111 @@
   background-color: #1c1c1c !important;
   color: #f7f2f2 !important;
 }
+/* Dashboard overview cards */
+
+.admin-dashboard-content .admin-card {
+  min-width: 0;
+}
+
+.admin-dashboard-content .MuiTableContainer-root {
+  max-width: 100%;
+}
+
+.admin-dashboard-content .MuiTableCell-root {
+  white-space: nowrap;
+  font-size: 12px;
+}
+
+.admin-dashboard-content .admin-card h5 {
+  color: var(--white);
+}
+
+@media (max-width: 768px) {
+  .admin-dashboard-content .admin-card {
+    overflow-x: auto;
+  }
+}
+/* Dashboard overview cards */
+
+.admin-dashboard-content .admin-card {
+  min-width: 0;
+}
+
+.admin-dashboard-content .MuiTableContainer-root {
+  max-width: 100%;
+}
+
+.admin-dashboard-content .MuiTableCell-root {
+  white-space: nowrap;
+  font-size: 12px;
+}
+
+.admin-dashboard-content .admin-card h5 {
+  color: var(--white);
+}
+
+/* Employee name and ID display */
+.dashboard-employee-info {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 150px;
+  padding: 3px 0;
+}
+
+.dashboard-employee-name {
+  color: var(--white);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.dashboard-employee-id {
+  color: var(--cyan);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+/* Employee table header */
+.admin-dashboard-content .MuiTableHead-root .MuiTableCell-root {
+  background: var(--navy);
+  color: var(--cyan);
+  font-weight: 700;
+}
+
+/* Employee table body */
+.admin-dashboard-content .MuiTableBody-root .MuiTableCell-root {
+  background: var(--navy-light);
+  color: var(--white);
+  border-bottom: 1px solid rgba(165, 186, 200, 0.15);
+  vertical-align: middle;
+}
+
+.admin-dashboard-content .MuiTableBody-root .MuiTableRow-root:hover .MuiTableCell-root {
+  background: var(--teal);
+  color: var(--white);
+}
+
+@media (max-width: 768px) {
+  .admin-dashboard-content .admin-card {
+    overflow-x: auto;
+  }
+}
+/* Admin Dashboard - MRT Pagination Text */
+.admin-dashboard .MuiTablePagination-root,
+.admin-dashboard .MuiTablePagination-selectLabel,
+.admin-dashboard .MuiTablePagination-displayedRows,
+.admin-dashboard .MuiTablePagination-select {
+  color: #000000 !important;
+}
+
+/* Rows per page dropdown icon */
+.admin-dashboard .MuiTablePagination-selectIcon {
+  color: #000000 !important;
+}
+
+/* Dropdown input text */
+.admin-dashboard .MuiInputBase-input {
+  color: #000000 !important;
+}

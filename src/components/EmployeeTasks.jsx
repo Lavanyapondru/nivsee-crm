@@ -93,27 +93,53 @@ const [taskToast, setTaskToast] = useState(null);
   return () => clearTimeout(timer);
 }, [taskToast]);
 
-  // Today's date
+// Today's date
 const todayDateKey = getTaskDateKey(new Date());
 
-// Tasks assigned today
-const todayTasks = tasks.filter(
-  (task) => getTaskDateKey(task.assignedAt) === todayDateKey
-);
+// Tasks that are not yet completed
+const activeTaskStatuses = [
+  "Pending",
+  "On Hold",
+  "Hold",
+  "In Progress",
+];
 
-// Tasks assigned before today
-const previousTasks = tasks.filter((task) => {
+// 1. Previous unfinished tasks
+const previousPendingTasks = tasks.filter((task) => {
   const taskDate = getTaskDateKey(task.assignedAt);
 
-  return taskDate && taskDate < todayDateKey;
+  return (
+    (!taskDate || taskDate < todayDateKey) &&
+    activeTaskStatuses.includes(task.status)
+  );
 });
 
-// Apply date range to previous task history
-const filteredPreviousTasks = previousTasks.filter((task) => {
+// 2. Today's unfinished tasks
+const todayTasks = tasks.filter((task) => {
   const taskDate = getTaskDateKey(task.assignedAt);
 
-  if (historyFrom && taskDate < historyFrom) return false;
-  if (historyTo && taskDate > historyTo) return false;
+  return (
+    taskDate === todayDateKey &&
+    activeTaskStatuses.includes(task.status)
+  );
+});
+
+// 3. Completed tasks from all dates
+const completedTasks = tasks.filter(
+  (task) => task.status === "Completed"
+);
+
+// Apply date filters to completed history
+const filteredCompletedTasks = completedTasks.filter((task) => {
+  const taskDate = getTaskDateKey(task.assignedAt);
+
+  if (historyFrom && (!taskDate || taskDate < historyFrom)) {
+    return false;
+  }
+
+  if (historyTo && (!taskDate || taskDate > historyTo)) {
+    return false;
+  }
 
   return true;
 });
@@ -270,35 +296,38 @@ const handleTaskAction = async (task, action) => {
     // =====================================
     // SUBMIT / COMPLETE TASK
     // =====================================
-    else if (action === "submit") {
+   else if (action === "submit") {
+  const message = drafts[task.id]?.message?.trim() || "";
+  const selectedScreenshots = screenshots[task.id] || [];
 
-      const message = drafts[task.id]?.message?.trim() || "";
+  // Validate work description
+  if (!message) {
+    setTaskToast({
+      type: "warning",
+      message: "Please enter a description of the work you completed before submitting.",
+    });
+    return;
+  }
 
-      // Validate work update
-      if (!message) {
-        setError("Please enter your work update before submitting.");
-        return;
-      }
+  // Validate screenshots
+  if (selectedScreenshots.length === 0) {
+    setTaskToast({
+      type: "warning",
+      message: "Please upload at least one task screenshot before submitting.",
+    });
+    return;
+  }
 
-      // Validate screenshots
-      const selectedScreenshots = screenshots[task.id] || [];
+  const formData = new FormData();
 
-      if (selectedScreenshots.length === 0) {
-        setError("Please upload at least one task screenshot before submitting.");
-        return;
-      }
+  formData.append("employeeMessage", message);
 
-      // Create FormData
-      const formData = new FormData();
+  selectedScreenshots.forEach((file) => {
+    formData.append("screenshots", file);
+  });
 
-      formData.append("employeeMessage", message);
-
-      selectedScreenshots.forEach((file) => {
-        formData.append("screenshots", file);
-      });
-
-      response = await api.submitMyTask(task.id, formData);
-    }
+  response = await api.submitMyTask(task.id, formData);
+}
 
     // =====================================
     // UPDATE TASK TABLE
@@ -587,55 +616,125 @@ const columns = [
       }
 
       return (
-        <div className="employee-task-actions">
-          {status === "Pending" && (
-            <button
-              type="button"
-              className="employee-task-submit"
-              disabled={isSaving}
-              onClick={() => handleTaskAction(task, "start")}
-            >
-              {isSaving ? "Please wait..." : "Start"}
-            </button>
-          )}
+    <div className="employee-task-actions">
 
-          {status === "On Hold" && (
-            <button
-              type="button"
-              className="employee-task-submit"
-              disabled={isSaving}
-              onClick={() => handleTaskAction(task, "start")}
-            >
-              {isSaving ? "Please wait..." : "Resume"}
-            </button>
-          )}
+  {status === "Pending" && (
+    <button
+      type="button"
+      className="employee-task-submit task-action-start"
+      disabled={isSaving}
+      onClick={() => handleTaskAction(task, "start")}
+    >
+      {isSaving ? "Please wait..." : "Start"}
+    </button>
+  )}
 
-          {status === "In Progress" && (
-            <>
-              <button
-                type="button"
-                className="employee-task-submit"
-                disabled={isSaving}
-                onClick={() => handleTaskAction(task, "pause")}
-              >
-                Pause
-              </button>
+  {status === "On Hold" && (
+    <button
+      type="button"
+      className="employee-task-submit task-action-resume"
+      disabled={isSaving}
+      onClick={() => handleTaskAction(task, "start")}
+    >
+      {isSaving ? "Please wait..." : "Resume"}
+    </button>
+  )}
 
-              <button
-                type="button"
-                className="employee-task-submit"
-                disabled={isSaving}
-                onClick={() => handleTaskAction(task, "submit")}
-              >
-                {isSaving ? "Submitting..." : "Submit"}
-              </button>
-            </>
-          )}
-        </div>
+  {status === "In Progress" && (
+    <>
+      <button
+        type="button"
+        className="employee-task-submit task-action-pause"
+        disabled={isSaving}
+        onClick={() => handleTaskAction(task, "pause")}
+      >
+        Pause
+      </button>
+
+      <button
+        type="button"
+        className="employee-task-submit task-action-submit"
+        disabled={isSaving}
+        onClick={() => handleTaskAction(task, "submit")}
+      >
+        {isSaving ? "Submitting..." : "Submit"}
+      </button>
+    </>
+  )}
+
+</div>
       );
     },
   },
 ];
+
+// Read-only columns for completed task history
+const historyColumns = columns.filter(
+  (column) =>
+    column.id !== "employeeMessage" &&
+    column.id !== "action"
+);
+
+// Shared Material React Table settings
+const taskTableOptions = {
+  getRowId: (row) => String(row.id),
+  enableSorting: true,
+  enableColumnFilters: true,
+  enableGlobalFilter: true,
+  enablePagination: true,
+  enableDensityToggle: false,
+  enableFullScreenToggle: false,
+
+  initialState: {
+    density: "comfortable",
+    pagination: {
+      pageIndex: 0,
+      pageSize: 5,
+    },
+  },
+
+  muiTableHeadCellProps: {
+    sx: {
+      backgroundColor: "#0C3045",
+      color: "#59F2FE",
+      fontSize: "12px",
+      fontWeight: 700,
+      borderBottom: "1px solid #59F2FE55",
+      whiteSpace: "nowrap",
+      "& .MuiSvgIcon-root": {
+        color: "#FFFFFF !important",
+        opacity: 1,
+      },
+      "& .MuiIconButton-root": {
+        color: "#FFFFFF !important",
+      },
+    },
+  },
+
+  muiTableBodyCellProps: {
+    sx: {
+      backgroundColor: "#08202F",
+      color: "#E8F5FA",
+      fontSize: "13px",
+      borderBottom: "1px solid #59F2FE35",
+      whiteSpace: "nowrap",
+    },
+  },
+
+  muiTableBodyRowProps: {
+    sx: {
+      "&:nth-of-type(even) td": {
+        backgroundColor: "#0A2637",
+      },
+      "&:hover td": {
+        backgroundColor: "#10384A !important",
+      },
+      "&:last-child td": {
+        borderBottom: "none",
+      },
+    },
+  },
+};
 
 // // PREVIOUS TASK HISTORY - READ-ONLY COLUMNS
 // const historyColumns = columns.filter(
@@ -692,13 +791,43 @@ const columns = [
         </div>
       )}
 
-     {tasks.length === 0 ? (
+
+{tasks.length === 0 ? (
   <p>No tasks have been assigned to you yet.</p>
 ) : (
   <div className="employee-tasks-history-section">
+{/* =================================
+    1. PENDING PREVIOUS TASKS
+================================== */}
+
+{previousPendingTasks.length > 0 && (
+  <div className="employee-mtr-card">
+
+    <div className="employee-mtr-heading">
+      <div>
+        <h3>Pending Previous Tasks</h3>
+        <p>Unfinished tasks from previous days</p>
+      </div>
+
+      <span className="employee-mtr-count">
+        {previousPendingTasks.length} Records
+      </span>
+    </div>
+
+    <div className="employee-mrt-wrapper">
+      <MaterialReactTable
+        columns={columns}
+        data={previousPendingTasks}
+        {...taskTableOptions}
+      />
+    </div>
+
+  </div>
+)}
+
 
     {/* =================================
-        TODAY'S TASKS
+        2. TODAY'S TASKS
     ================================== */}
 
     <div className="employee-mtr-card">
@@ -706,7 +835,7 @@ const columns = [
       <div className="employee-mtr-heading">
         <div>
           <h3>Today's Tasks</h3>
-          <p>Tasks assigned today</p>
+          <p>Unfinished tasks assigned today</p>
         </div>
 
         <span className="employee-mtr-count">
@@ -716,77 +845,18 @@ const columns = [
 
       {todayTasks.length === 0 ? (
         <p className="task-empty">
-          No tasks were assigned today.
+          No pending tasks were assigned today.
         </p>
       ) : (
         <div className="employee-mrt-wrapper">
-
           <MaterialReactTable
             columns={columns}
             data={todayTasks}
-            getRowId={(row) => String(row.id)}
-            enableSorting
-            enableColumnFilters
-            enableGlobalFilter
-            enablePagination
-            enableDensityToggle={false}
-            enableFullScreenToggle={false}
-            initialState={{
-              density: "comfortable",
-              pagination: {
-                pageIndex: 0,
-                pageSize: 5,
-              },
-            }}
-           
-muiTableHeadCellProps={{
-  sx: {
-    backgroundColor: "#0C3045",
-    color: "#59F2FE",
-    fontSize: "12px",
-    fontWeight: 700,
-    borderBottom: "1px solid #59F2FE55",
-    borderRight: "none",
-    whiteSpace: "nowrap",
-
-    "& .MuiSvgIcon-root": {
-      color: "#FFFFFF !important",
-      opacity: 1,
-    },
-
-    "& .MuiIconButton-root": {
-      color: "#FFFFFF !important",
-    },
-  },
-}}
-
-muiTableBodyCellProps={{
-  sx: {
-    backgroundColor: "#08202F",
-    color: "#E8F5FA",
-    fontSize: "13px",
-    borderBottom: "1px solid #59F2FE35",
-    borderRight: "none",
-    whiteSpace: "nowrap",
-  },
-}}
-
-muiTableBodyRowProps={{
-  sx: {
-    "&:nth-of-type(even) td": {
-      backgroundColor: "#0A2637",
-    },
-    "&:hover td": {
-      backgroundColor: "#10384A !important",
-    },
-    "&:last-child td": {
-      borderBottom: "none",
-    },
-  },
-}}
-
+             muiTablePaperProps={{
+    className: "today-tasks-mrt",
+  }}
+            {...taskTableOptions}
           />
-
         </div>
       )}
 
@@ -794,22 +864,20 @@ muiTableBodyRowProps={{
 
 
     {/* =================================
-        PREVIOUS TASK HISTORY
+        3. COMPLETED TASK HISTORY
     ================================== */}
 
     <div className="employee-mtr-card">
 
       <div className="employee-mtr-heading employee-task-history-heading">
-
         <div>
-          <h3>Previous Tasks History</h3>
-          <p>View your previously assigned tasks</p>
+          <h3>Completed Task History</h3>
+          <p>View your previously completed tasks</p>
         </div>
 
         <span className="employee-mtr-count">
-          {filteredPreviousTasks.length} Records
+          {filteredCompletedTasks.length} Records
         </span>
-
       </div>
 
 
@@ -854,46 +922,29 @@ muiTableBodyRowProps={{
       </div>
 
 
-      {previousTasks.length === 0 ? (
+      {filteredCompletedTasks.length === 0 ? (
         <p className="task-empty">
-          No previous task history available.
-        </p>
-      ) : filteredPreviousTasks.length === 0 ? (
-        <p className="task-empty">
-          No tasks found for the selected date range.
+          No completed tasks found for the selected date range.
         </p>
       ) : (
-
         <div className="employee-mrt-wrapper">
-
-   <MaterialReactTable
-  columns={columns.filter(
-    (column) =>
-      column.id !== "employeeMessage" &&
-      column.id !== "action"
-  )}
-  data={filteredPreviousTasks}
-  getRowId={(row) => String(row.id)}
-  muiTablePaperProps={{
-    className: "employee-task-history-mrt",
-    elevation: 0,
-  }}
-  enableSorting
-  enableColumnFilters
-  enableGlobalFilter
-  enablePagination
-  enableDensityToggle={false}
-  enableFullScreenToggle={false}
-/>
-
+          <MaterialReactTable
+            columns={historyColumns}
+            data={filteredCompletedTasks}
+            muiTablePaperProps={{
+              className: "employee-task-history-mrt",
+              elevation: 0,
+            }}
+            {...taskTableOptions}
+          />
         </div>
-
       )}
 
     </div>
 
   </div>
 )}
+
     </div>
   );
 };

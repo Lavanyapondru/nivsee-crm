@@ -172,6 +172,9 @@ const [selectedEmployee, setSelectedEmployee] = useState(null);
   const [attendanceSearch, setAttendanceSearch] = useState("");
   const [historyDate, setHistoryDate] = useState("");
 const [attendanceCardFilter, setAttendanceCardFilter] = useState(null);
+const [dashboardTasks, setDashboardTasks] = useState([]);
+const [dashboardLoading, setDashboardLoading] = useState(false);
+const [dashboardError, setDashboardError] = useState("");
 const [form, setForm] = useState({
     employeeId: "",
     name: "",
@@ -482,7 +485,35 @@ const handleToggleEmployeeStatus = async (employee) => {
     }
 };
 
+const loadDashboardOverview = async () => {
+  try {
+    setDashboardLoading(true);
+    setDashboardError("");
 
+    const [employeeData, attendanceData, taskData] =
+      await Promise.all([
+        api.getAllEmployees(),
+        api.getAllAttendance(),
+        api.getAllTasks(),
+      ]);
+
+    setEmployees(employeeData);
+    setAllAttendance(attendanceData);
+    setDashboardTasks(taskData);
+  } catch (error) {
+    console.error("Dashboard overview error:", error);
+    setDashboardError(
+      error.message || "Unable to load dashboard information."
+    );
+  } finally {
+    setDashboardLoading(false);
+  }
+};
+useEffect(() => {
+  if (activeModule === "Dashboard") {
+    loadDashboardOverview();
+  }
+}, [activeModule]);
   return (
     <div className="admin-dashboard-content">
 
@@ -513,7 +544,69 @@ const handleToggleEmployeeStatus = async (employee) => {
     (employee) =>
       String(employee.status || "").toLowerCase() === "inactive"
   );
+const today = getLocalDateKey();
 
+const todayAttendance = allAttendance.filter(
+  (record) => record.date === today
+);
+
+// Today's check-in list
+const todayCheckInRows = employees.map((employee) => {
+  const record = todayAttendance.find((item) =>
+    attendanceBelongsToEmployee(item, employee)
+  );
+
+  return {
+    id: employee.id,
+    employeeCode:
+      employee.employeeDetails?.employeeId ||
+      employee.employeeId ||
+      employee.employeeCode ||
+      "--",
+    employeeName: employee.name || "--",
+    checkIn: record?.checkIn
+      ? formatAttendanceTime(record.checkIn, record.checkInTime)
+      : "--",
+    checkInStatus: record?.checkIn
+      ? record.checkOut
+        ? "Checked Out"
+        : "Checked In"
+      : "Not Checked In",
+  };
+}).filter((employee) =>
+  String(
+    employees.find((item) => String(item.id) === String(employee.id))?.status
+  ).toLowerCase() === "active"
+);
+
+// Today's task activity
+const todayTaskRows = dashboardTasks
+  .filter((task) => {
+    const taskDate =
+      task.started_at ||
+      task.paused_at ||
+      task.employeeSubmittedAt ||
+      task.assignedAt;
+
+    if (!taskDate) return false;
+
+    const dateKey =
+      typeof taskDate === "string"
+        ? taskDate.slice(0, 10)
+        : getLocalDateKey(new Date(taskDate));
+
+    return (
+      dateKey === today &&
+      ["In Progress", "On Hold"].includes(task.status)
+    );
+  })
+  .map((task) => ({
+    id: task.id,
+    employeeCode: task.employeeId || "--",
+    employeeName: task.employeeName || "--",
+    taskName: task.taskName || "--",
+    status: task.status,
+  }));
   const filteredEmployees =
     employeeStatusFilter === "active"
       ? activeEmployees
@@ -576,7 +669,171 @@ const handleToggleEmployeeStatus = async (employee) => {
 
   return (
     <>
-      {/* Employee Statistics */}
+      
+
+{/* TODAY'S DASHBOARD OVERVIEW */}
+
+{dashboardError && (
+  <div className="alert alert-danger">
+    {dashboardError}
+  </div>
+)}
+
+{dashboardLoading ? (
+  <div className="admin-card p-4 text-center">
+    Loading today's dashboard data...
+  </div>
+) : (
+  <div className="row g-4 mb-4">
+
+    {/* TODAY'S EMPLOYEE CHECK-IN */}
+    <div className="col-xl-6">
+      <div className="admin-card p-3 p-md-4 h-100">
+
+        <div className="d-flex justify-content-between align-items-center mb-3">
+          <div>
+            <h5 className="fw-bold mb-1">
+              <i className="bi bi-calendar-check text-info me-2"></i>
+              Today's Employee Check-ins
+            </h5>
+            <p className="admin-muted small mb-0">
+              {new Date(`${today}T00:00:00`).toLocaleDateString("en-IN")}
+            </p>
+          </div>
+
+          <span className="badge bg-info text-dark">
+            {todayCheckInRows.filter(
+              (item) => item.checkInStatus === "Checked In"
+            ).length} Checked In
+          </span>
+        </div>
+
+        <MaterialReactTable
+          columns={[
+      {
+  accessorKey: "employeeName",
+  header: "Employee",
+  Cell: ({ row }) => (
+    <div className="dashboard-employee-info">
+      <span className="dashboard-employee-name">
+        {row.original.employeeName || "--"}
+      </span>
+
+      <span className="dashboard-employee-id">
+        {row.original.employeeCode || "--"}
+      </span>
+    </div>
+  ),
+},
+            {
+              accessorKey: "checkIn",
+              header: "Check-in",
+            },
+            {
+              accessorKey: "checkInStatus",
+              header: "Status",
+              Cell: ({ cell }) => {
+                const status = cell.getValue();
+
+                return (
+                  <span className={`admin-attendance-status ${
+                    status === "Checked In"
+                      ? "is-working"
+                      : status === "Checked Out"
+                        ? "is-completed"
+                        : "is-absent"
+                  }`}>
+                    {status}
+                  </span>
+                );
+              },
+            },
+          ]}
+          data={todayCheckInRows}
+          enableSorting
+          enablePagination
+          enableGlobalFilter
+          initialState={{
+            pagination: { pageSize: 5, pageIndex: 0 },
+          }}
+        />
+      </div>
+    </div>
+
+    {/* TODAY'S EMPLOYEE TASKS */}
+    <div className="col-xl-6">
+      <div className="admin-card p-3 p-md-4 h-100">
+
+        <div className="d-flex justify-content-between align-items-center mb-3">
+          <div>
+            <h5 className="fw-bold mb-1">
+              <i className="bi bi-list-task text-info me-2"></i>
+              Today's Employee Tasks
+            </h5>
+            <p className="admin-muted small mb-0">
+              Employees currently working on tasks
+            </p>
+          </div>
+
+          <span className="badge bg-info text-dark">
+            {todayTaskRows.length} Tasks
+          </span>
+        </div>
+
+        <MaterialReactTable
+          columns={[
+      {
+  accessorKey: "employeeName",
+  header: "Employee",
+  Cell: ({ row }) => (
+    <div className="dashboard-employee-info">
+      <span className="dashboard-employee-name">
+        {row.original.employeeName || "--"}
+      </span>
+
+      <span className="dashboard-employee-id">
+        {row.original.employeeCode || "--"}
+      </span>
+    </div>
+  ),
+},
+            {
+              accessorKey: "taskName",
+              header: "Task",
+            },
+            {
+              accessorKey: "status",
+              header: "Status",
+              Cell: ({ cell }) => {
+                const status = cell.getValue();
+
+                return (
+                  <span className={`admin-attendance-status ${
+                    status === "In Progress"
+                      ? "is-working"
+                      : "unknown"
+                  }`}>
+                    {status}
+                  </span>
+                );
+              },
+            },
+          ]}
+          data={todayTaskRows}
+          enableSorting
+          enablePagination
+          enableGlobalFilter
+          initialState={{
+            pagination: { pageSize: 5, pageIndex: 0 },
+          }}
+        />
+      </div>
+    </div>
+
+  </div>
+)}
+
+{/* Employee Statistics */}
       <div className="row g-3 mb-4">
 
         {/* Total Employees */}
@@ -636,6 +893,7 @@ const handleToggleEmployeeStatus = async (employee) => {
 
       </div>
 
+
       {/* Employee Table - Appears after selecting a card */}
       {employeeStatusFilter !== null && (
         <div className="admin-card p-3 p-md-4">
@@ -678,6 +936,7 @@ const handleToggleEmployeeStatus = async (employee) => {
                   pageIndex: 0,
                 },
               }}
+              
               muiTablePaperProps={{
                 className: "admin-mrt-paper",
                 sx: {
@@ -1165,7 +1424,7 @@ const handleToggleEmployeeStatus = async (employee) => {
                         color: "var(--white)",
                         "& .MuiIconButton-root, & .MuiSvgIcon-root": { color: "var(--cyan)" },
                         "& .MuiTablePagination-root, & .MuiTablePagination-selectLabel, & .MuiTablePagination-displayedRows": { color: "var(--white)" },
-                        "& .MuiSelect-icon": { color: "var(--cyan)" }
+                        "& .MuiSelect-icon": { color: "var(--muted)" }
                       }
                     }}
                     muiTableHeadCellProps={{
@@ -1477,7 +1736,7 @@ const missedCheckInCount = missedCheckInEmployees.length;
           className: "admin-mrt-paper",
           sx: {
             backgroundColor: "var(--navy-light)",
-            color: "var(--white)",
+            color: "black",
             border: "1px solid rgba(89, 242, 254, 0.15)",
             borderRadius: "12px",
             boxShadow: "none",

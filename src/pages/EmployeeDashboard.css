@@ -2109,3 +2109,12 @@
     flex-wrap: wrap;
   }
 }
+/* MRT Input Label - White Color */
+.css-uqq6zz-MuiFormLabel-root-MuiInputLabel-root {
+  color: #ffffff !important;
+}
+
+/* Focused label */
+.css-uqq6zz-MuiFormLabel-root-MuiInputLabel-root.Mui-focused {
+  color: #ffffff !important;
+}
