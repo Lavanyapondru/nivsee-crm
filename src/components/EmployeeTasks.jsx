@@ -669,15 +669,22 @@ const columns = [
 ];
 
 // Read-only columns for completed task history
-const historyColumns = columns.filter(
-  (column) =>
-    column.id !== "employeeMessage" &&
-    column.id !== "action"
-);
+// Keep Action and Work Update as the first two columns
+const reorderedColumns = [
+  columns.find((column) => column.id === "action"),
+  columns.find((column) => column.id === "employeeMessage"),
+
+  ...columns.filter(
+    (column) =>
+      column.id !== "action" &&
+      column.id !== "employeeMessage"
+  ),
+];
 
 // Shared Material React Table settings
 const taskTableOptions = {
   getRowId: (row) => String(row.id),
+
   enableSorting: true,
   enableColumnFilters: true,
   enableGlobalFilter: true,
@@ -685,13 +692,21 @@ const taskTableOptions = {
   enableDensityToggle: false,
   enableFullScreenToggle: false,
 
-  initialState: {
-    density: "comfortable",
-    pagination: {
-      pageIndex: 0,
-      pageSize: 5,
-    },
+  // Keep the Action column fixed on the left
+enablePinning: true,
+
+initialState: {
+  density: "comfortable",
+
+  columnPinning: {
+    left: ["action", "employeeMessage"],
   },
+
+  pagination: {
+    pageIndex: 0,
+    pageSize: 5,
+  },
+},
 
   muiTableHeadCellProps: {
     sx: {
@@ -736,12 +751,12 @@ const taskTableOptions = {
   },
 };
 
-// // PREVIOUS TASK HISTORY - READ-ONLY COLUMNS
-// const historyColumns = columns.filter(
-//   (column) =>
-//     column.id !== "employeeMessage" &&
-//     column.id !== "action"
-// );
+// PREVIOUS TASK HISTORY - READ-ONLY COLUMNS
+const historyColumns = columns.filter(
+  (column) =>
+    column.id !== "employeeMessage" &&
+    column.id !== "action"
+);
 
 
   if (loading) {
@@ -816,7 +831,7 @@ const taskTableOptions = {
 
     <div className="employee-mrt-wrapper">
       <MaterialReactTable
-        columns={columns}
+        columns={reorderedColumnsworj}
         data={previousPendingTasks}
         {...taskTableOptions}
       />
@@ -850,7 +865,7 @@ const taskTableOptions = {
       ) : (
         <div className="employee-mrt-wrapper">
           <MaterialReactTable
-            columns={columns}
+            columns={reorderedColumns}
             data={todayTasks}
              muiTablePaperProps={{
     className: "today-tasks-mrt",

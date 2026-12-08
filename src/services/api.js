@@ -325,6 +325,74 @@ const mapTaskFromBackend = (task) => ({
   status: task.status || "Pending",
 }); 
 
+
+// ==========================================
+// PROTECTED EMPLOYEE WORK UPDATES API
+// ==========================================
+
+const employeeWorkUpdateRequest = async (endpoint, options = {}) => {
+  const token = localStorage.getItem("nivsee_employee_token");
+
+  if (!token) {
+    throw new Error("Employee token not found. Please login again.");
+  }
+
+  const response = await fetch(
+    `${API_URL}/api/work-updates${endpoint}`,
+    {
+      ...options,
+      headers: {
+        // FormData must set its own multipart Content-Type boundary.
+        ...(options.body && !(options.body instanceof FormData)
+          ? { "Content-Type": "application/json" }
+          : {}),
+        ...options.headers,
+        Authorization: `Bearer ${token}`,
+      },
+    }
+  );
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(data.message || "Work Updates request failed");
+  }
+
+  return data;
+};
+
+// ==========================================
+// PROTECTED ADMIN WORK UPDATES API
+// ==========================================
+const adminWorkUpdateRequest = async (endpoint, options = {}) => {
+  const token = localStorage.getItem("nivsee_admin_token");
+
+  if (!token) {
+    throw new Error("Admin token not found. Please login again.");
+  }
+
+  const response = await fetch(
+    `${API_URL}/api/work-updates${endpoint}`,
+    {
+      ...options,
+      headers: {
+        ...options.headers,
+        Authorization: `Bearer ${token}`,
+      },
+    }
+  );
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(
+      data.message || "Admin Work Updates request failed."
+    );
+  }
+
+  return data;
+};
+
 export const api = {
 
 // Admin login using Node.js + MySQL + JWT
@@ -1197,6 +1265,53 @@ submitMyTask: async (taskId, formData) => {
   );
 },
 
+
+  // ==========================================
+  // EMPLOYEE WORK UPDATES APIs
+  // ==========================================
+
+  // Get the logged-in employee's submitted work updates
+  getMyWorkUpdates: async () => {
+    return await employeeWorkUpdateRequest("/my", {
+      method: "GET",
+    });
+  },
+
+  // Submit daily hourly work updates with screenshots
+  submitMyWorkUpdates: async (formData) => {
+    return await employeeWorkUpdateRequest("", {
+      method: "POST",
+      body: formData,
+    });
+  },
+
+
+// ==========================================
+// ADMIN WORK UPDATES APIs
+// ==========================================
+
+getAllWorkUpdates: async (filters = {}) => {
+  const queryParams = new URLSearchParams();
+
+  if (filters.employeeId) {
+    queryParams.append("employeeId", filters.employeeId);
+  }
+
+  if (filters.fromDate) {
+    queryParams.append("fromDate", filters.fromDate);
+  }
+
+  if (filters.toDate) {
+    queryParams.append("toDate", filters.toDate);
+  }
+
+  const queryString = queryParams.toString();
+
+  return await adminWorkUpdateRequest(
+    `/admin${queryString ? `?${queryString}` : ""}`,
+    { method: "GET" }
+  );
+},
 // ==========================================
 // EMPLOYEE NOTIFICATION APIs
 // ==========================================

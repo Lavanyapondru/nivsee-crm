@@ -15,6 +15,7 @@ function AdminLayout() {
         { name: "Projects", icon: "bi-kanban" },
         { name: "Tasks", icon: "bi-list-check" },
         { name: "Leaves", icon: "bi-calendar-check" },
+        { name: "Daily Work Updates", icon: "bi-journal-text" },
         { name: "Updates", icon: "bi-megaphone" },
         { name: "Reports", icon: "bi-bar-chart" }
     ];

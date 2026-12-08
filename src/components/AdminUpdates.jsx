@@ -8,6 +8,10 @@ const INITIAL_FORM = {
   category: "meeting",
   recipientType: "all",
   employeeCode: "",
+  date: "",
+  time: "",
+  locationType: "",
+  locationDescription: "",
   message: "",
 };
 
@@ -21,6 +25,33 @@ const CATEGORY_OPTIONS = [
   },
 ];
 
+const LOCATION_OPTIONS = [
+  { value: "my_cabin", label: "My Cabin" },
+  { value: "meeting_room", label: "Meeting Room" },
+  { value: "client_location", label: "Client Location" },
+];
+
+// Convert 12-hour time to 24-hour format for backend.
+const convertTo24Hour = (time) => {
+  const match = time.trim().match(
+    /^(0?[1-9]|1[0-2]):([0-5]\d)\s*(AM|PM)$/i
+  );
+
+  if (!match) return null;
+
+  let hours = Number(match[1]);
+  const minutes = match[2];
+  const period = match[3].toUpperCase();
+
+  if (period === "AM" && hours === 12) {
+    hours = 0;
+  } else if (period === "PM" && hours !== 12) {
+    hours += 12;
+  }
+
+  return `${String(hours).padStart(2, "0")}:${minutes}`;
+};
+
 const AdminUpdates = () => {
   const [form, setForm] = useState(INITIAL_FORM);
 
@@ -31,7 +62,7 @@ const AdminUpdates = () => {
   const [successMessage, setSuccessMessage] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
 
-  // Load active employees using the existing API.
+  // Load active employees.
   const loadEmployees = async () => {
     try {
       setLoadingEmployees(true);
@@ -52,7 +83,10 @@ const AdminUpdates = () => {
       setEmployees(activeEmployees);
     } catch (error) {
       console.error("Unable to load employees:", error);
-      setErrorMessage("Unable to load employees. Please refresh and try again.");
+
+      setErrorMessage(
+        "Unable to load employees. Please refresh and try again."
+      );
     } finally {
       setLoadingEmployees(false);
     }
@@ -74,12 +108,13 @@ const AdminUpdates = () => {
     () =>
       employees.find(
         (employee) =>
-          String(getEmployeeCode(employee)) === String(form.employeeCode)
+          String(getEmployeeCode(employee)) ===
+          String(form.employeeCode)
       ),
     [employees, form.employeeCode]
   );
 
-  // Handle form input changes.
+  // Handle input changes.
   const handleChange = (event) => {
     const { name, value } = event.target;
 
@@ -92,7 +127,36 @@ const AdminUpdates = () => {
     setErrorMessage("");
   };
 
-  // Send update to backend.
+  // Handle location selection.
+  const handleLocationChange = (event) => {
+    const { value } = event.target;
+
+    setForm((previous) => ({
+      ...previous,
+      locationType: value,
+      locationDescription: "",
+    }));
+
+    setSuccessMessage("");
+    setErrorMessage("");
+  };
+
+  // Handle recipient selection.
+  const handleRecipientChange = (event) => {
+    const { value } = event.target;
+
+    setForm((previous) => ({
+      ...previous,
+      recipientType: value,
+      employeeCode:
+        value === "all" ? "" : previous.employeeCode,
+    }));
+
+    setSuccessMessage("");
+    setErrorMessage("");
+  };
+
+  // Submit update.
   const handleSubmit = async (event) => {
     event.preventDefault();
 
@@ -104,8 +168,37 @@ const AdminUpdates = () => {
       return;
     }
 
-    if (!form.message.trim()) {
-      setErrorMessage("Please enter the update message.");
+    if (!form.date) {
+      setErrorMessage("Please select the date.");
+      return;
+    }
+
+    if (!form.time.trim()) {
+      setErrorMessage("Please enter the time.");
+      return;
+    }
+
+    const time24Hour = convertTo24Hour(form.time);
+
+    if (!time24Hour) {
+      setErrorMessage(
+        "Please enter a valid time in 09:50 AM format."
+      );
+      return;
+    }
+
+    if (!form.locationType) {
+      setErrorMessage("Please select a location.");
+      return;
+    }
+
+    if (
+      form.locationType === "client_location" &&
+      !form.locationDescription.trim()
+    ) {
+      setErrorMessage(
+        "Please enter the client location description."
+      );
       return;
     }
 
@@ -117,11 +210,28 @@ const AdminUpdates = () => {
       return;
     }
 
+    if (!form.message.trim()) {
+      setErrorMessage("Please enter the update message.");
+      return;
+    }
+
+    // API payload.
     const payload = {
       title: form.title.trim(),
       message: form.message.trim(),
       category: form.category,
       recipientType: form.recipientType,
+
+      date: form.date,
+      time: time24Hour,
+
+      locationType: form.locationType,
+
+      locationDescription:
+        form.locationType === "client_location"
+          ? form.locationDescription.trim()
+          : "",
+
       ...(form.recipientType === "individual" && {
         employeeCode: form.employeeCode,
       }),
@@ -141,7 +251,8 @@ const AdminUpdates = () => {
       console.error("Unable to send Admin update:", error);
 
       setErrorMessage(
-        error.message || "Unable to send update. Please try again."
+        error.message ||
+          "Unable to send update. Please try again."
       );
     } finally {
       setSending(false);
@@ -175,8 +286,9 @@ const AdminUpdates = () => {
         </button>
       </div>
 
-      {/* Summary */}
+      {/* Summary Cards */}
       <div className="row g-3 mb-4">
+
         <div className="col-md-6">
           <div className="card border-0 shadow-sm h-100">
             <div className="card-body d-flex align-items-center gap-3">
@@ -188,6 +300,7 @@ const AdminUpdates = () => {
                 <h4 className="fw-bold mb-0">
                   {loadingEmployees ? "--" : employees.length}
                 </h4>
+
                 <small className="text-secondary">
                   Active Employees
                 </small>
@@ -205,6 +318,7 @@ const AdminUpdates = () => {
 
               <div>
                 <h5 className="fw-bold mb-0">Real-time</h5>
+
                 <small className="text-secondary">
                   Employee notification delivery
                 </small>
@@ -212,10 +326,12 @@ const AdminUpdates = () => {
             </div>
           </div>
         </div>
+
       </div>
 
       {/* Update Form */}
       <div className="card border-0 shadow-sm">
+
         <div className="card-header bg-transparent py-3">
           <h5 className="fw-bold mb-1">
             <i className="bi bi-send-fill text-info me-2"></i>
@@ -228,6 +344,7 @@ const AdminUpdates = () => {
         </div>
 
         <div className="card-body p-4">
+
           <form onSubmit={handleSubmit}>
 
             {/* Title */}
@@ -284,8 +401,110 @@ const AdminUpdates = () => {
               </div>
             </div>
 
+            {/* Date, Time and Location - Same Row */}
+            <div className="row g-3 mb-4">
+
+              {/* Date */}
+              <div className="col-md-4">
+                <label className="form-label fw-semibold">
+                  <i className="bi bi-calendar3 text-info me-2"></i>
+                  Date <span className="text-danger">*</span>
+                </label>
+
+                <input
+                  type="date"
+                  name="date"
+                  className="form-control"
+                  value={form.date}
+                  onChange={handleChange}
+                  required
+                />
+              </div>
+
+              {/* Time */}
+              <div className="col-md-4">
+                <label className="form-label fw-semibold">
+                  <i className="bi bi-clock text-info me-2"></i>
+                  Time <span className="text-danger">*</span>
+                </label>
+
+                <input
+                  type="text"
+                  name="time"
+                  className="form-control"
+                  placeholder="09:50 AM"
+                  value={form.time}
+                  onChange={handleChange}
+                  pattern="(0?[1-9]|1[0-2]):[0-5][0-9]\s?(AM|PM|am|pm)"
+                  title="Enter time in 09:50 AM format"
+                  maxLength={8}
+                  required
+                />
+
+                <small className="text-secondary">
+                  Example: 09:50 AM
+                </small>
+              </div>
+
+              {/* Location */}
+              <div className="col-md-4">
+                <label className="form-label fw-semibold">
+                  <i className="bi bi-geo-alt text-info me-2"></i>
+                  Location <span className="text-danger">*</span>
+                </label>
+
+                <select
+                  name="locationType"
+                  className="form-select"
+                  value={form.locationType}
+                  onChange={handleLocationChange}
+                  required
+                >
+                  <option value="">Select Location</option>
+
+                  {LOCATION_OPTIONS.map((location) => (
+                    <option
+                      key={location.value}
+                      value={location.value}
+                    >
+                      {location.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+            </div>
+
+            {/* Client Location Description - Only for Client Location */}
+            {form.locationType === "client_location" && (
+              <div className="mb-4">
+
+                <label className="form-label fw-semibold">
+                  <i className="bi bi-pin-map-fill text-info me-2"></i>
+                  Client Location Description
+                  <span className="text-danger"> *</span>
+                </label>
+
+                <textarea
+                  name="locationDescription"
+                  className="form-control"
+                  rows="3"
+                  placeholder="Enter client name, address, building name, area, or meeting location..."
+                  value={form.locationDescription}
+                  onChange={handleChange}
+                  required
+                />
+
+                <small className="text-secondary">
+                  Enter the complete client location details.
+                </small>
+
+              </div>
+            )}
+
             {/* Recipient Type */}
             <div className="mb-4">
+
               <label className="form-label fw-semibold">
                 Send Update To <span className="text-danger">*</span>
               </label>
@@ -294,17 +513,7 @@ const AdminUpdates = () => {
                 name="recipientType"
                 className="form-select"
                 value={form.recipientType}
-                onChange={(event) => {
-                  handleChange(event);
-
-                  if (event.target.value === "all") {
-                    setForm((previous) => ({
-                      ...previous,
-                      recipientType: "all",
-                      employeeCode: "",
-                    }));
-                  }
-                }}
+                onChange={handleRecipientChange}
               >
                 <option value="all">
                   All Active Employees
@@ -314,11 +523,13 @@ const AdminUpdates = () => {
                   Individual Employee
                 </option>
               </select>
+
             </div>
 
             {/* Individual Employee Dropdown */}
             {form.recipientType === "individual" && (
               <div className="mb-4">
+
                 <label className="form-label fw-semibold">
                   Select Employee <span className="text-danger">*</span>
                 </label>
@@ -350,14 +561,20 @@ const AdminUpdates = () => {
 
                 {selectedEmployee && (
                   <div className="alert alert-info mt-3 mb-0">
+
                     <strong>Selected Employee:</strong>{" "}
                     {selectedEmployee.name}
+
                     <br />
+
                     <strong>Employee Code:</strong>{" "}
                     {getEmployeeCode(selectedEmployee)}
+
                     <br />
+
                     <strong>Email:</strong>{" "}
                     {selectedEmployee.email || "--"}
+
                   </div>
                 )}
 
@@ -366,11 +583,13 @@ const AdminUpdates = () => {
                     No active employees available.
                   </small>
                 )}
+
               </div>
             )}
 
-            {/* Message */}
+            {/* Update Message */}
             <div className="mb-4">
+
               <label className="form-label fw-semibold">
                 Update Message <span className="text-danger">*</span>
               </label>
@@ -388,6 +607,7 @@ const AdminUpdates = () => {
               <small className="text-secondary">
                 Write clear and complete information for the recipient.
               </small>
+
             </div>
 
             {/* Success Message */}
@@ -406,8 +626,9 @@ const AdminUpdates = () => {
               </div>
             )}
 
-            {/* Submit */}
+            {/* Submit Buttons */}
             <div className="d-flex justify-content-end gap-2 flex-wrap">
+
               <button
                 type="button"
                 className="btn btn-outline-secondary"
@@ -444,6 +665,7 @@ const AdminUpdates = () => {
                   </>
                 )}
               </button>
+
             </div>
 
           </form>

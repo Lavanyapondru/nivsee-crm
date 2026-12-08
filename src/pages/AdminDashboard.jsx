@@ -13,7 +13,7 @@ import {
   useSearchParams
 } from "react-router-dom";
 import "./AdminDashboard.css";
-
+import AdminDailyWorkReports from "../components/AdminDailyWorkReports";
 
 // Convert a date to YYYY-MM-DD using the browser's local date.
 const getLocalDateKey = (date = new Date()) => {
@@ -2113,6 +2113,9 @@ data={todayRows.map(({ employee, record }) => ({
 {/* Admin Reports Module */}
 {activeModule === "Reports" && <AdminReports />}
 
+{/* Admin Employee Work Updates Module */}
+{activeModule === "Daily Work Updates" && <AdminDailyWorkReports />}
+
 {activeModule === "Leaves Reports" && <LeavesReports />}
 
 {/* Other modules - to be developed */}
@@ -2124,7 +2127,9 @@ data={todayRows.map(({ employee, record }) => ({
   "Projects",
   "Tasks",
   "Reports",
-    "Updates"
+    "Updates",
+      "Daily Work Updates"
+
 
 ].includes(activeModule) && (
   <div className="card border-0 shadow-sm p-5 text-center">

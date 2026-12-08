@@ -18,10 +18,12 @@ import {
 
 import EmployeeNotifications from "../components/EmployeeNotifications";
 import { subscribeToNewNotifications } from "../services/notificationSocket";
-
+import EmployeeWorkUpdates from "../components/EmployeeWorkUpdates";
 /* ---------- Constants & storage helpers ---------- */
 const SESSION_KEY = "nivsee_employee_session";
-const WORK_MS = 9 * 60 * 60 * 1000; // 9 hours including breaks
+const WORK_MS = 8 * 60 * 60 * 1000; // 8 hours of actual working time
+const BREAK_MS = 1 * 60 * 60 * 1000; // 1 hour break allowance
+const SHIFT_MS = WORK_MS + BREAK_MS; // 9-hour total attendance window
 
 const EMPTY_REPORT = {
   classesConducted: "",
@@ -65,20 +67,6 @@ const dateKey = (ts = Date.now()) => {
 };
 
 const pad = (n) => String(n).padStart(2, "0");
-// Smooth RED to GREEN timer color
-const getTimerColor = (percentage) => {
-  const red = { r: 239, g: 68, b: 68 };
-  const green = { r: 34, g: 197, b: 94 };
-
-  const p = Math.max(0, Math.min(100, percentage)) / 100;
-
-  const r = Math.round(red.r + (green.r - red.r) * p);
-  const g = Math.round(red.g + (green.g - red.g) * p);
-  const b = Math.round(red.b + (green.b - red.b) * p);
-
-  return `rgb(${r}, ${g}, ${b})`;
-};
-
 const formatDuration = (ms) => {
   const total = Math.max(0, Math.floor(ms / 1000));
   return `${pad(Math.floor(total / 3600))}:${pad(Math.floor((total % 3600) / 60))}:${pad(total % 60)}`;
@@ -107,9 +95,94 @@ const formatDate = (key) =>
     weekday: "short", day: "2-digit", month: "short", year: "numeric",
   });
 
-const breakMs = (record, now) =>
-  (record?.breaks || []).reduce((sum, b) => sum + ((b.end ?? now) - b.start), 0);
+const toTimestamp = (value) => {
+  if (value === null || value === undefined || value === "") {
+    return 0;
+  }
 
+  const timestamp = Number(value);
+
+  if (Number.isFinite(timestamp)) {
+    return timestamp;
+  }
+
+  const parsed = new Date(value).getTime();
+
+  return Number.isFinite(parsed) ? parsed : 0;
+};
+
+const breakMs = (record, currentTime) => {
+  return (record?.breaks || []).reduce((total, item) => {
+    const start = toTimestamp(item.start);
+    const end = item.end
+      ? toTimestamp(item.end)
+      : currentTime;
+
+    if (!start || !end || end < start) {
+      return total;
+    }
+
+    return total + (end - start);
+  }, 0);
+};
+
+// Build chronological work/break segments for the 9-hour SVG ring.
+// Each segment is positioned from check-in; unused time remains red.
+const buildRingSegments = (record, endPoint, shiftMs) => {
+  const checkIn = toTimestamp(record?.checkIn);
+  if (!checkIn || !endPoint || endPoint <= checkIn) return [];
+
+  const shiftEnd = checkIn + shiftMs;
+  const timelineEnd = Math.min(endPoint, shiftEnd);
+  const breaks = [...(record?.breaks || [])]
+    .map((item) => ({
+      start: Math.max(checkIn, toTimestamp(item.start)),
+      end: Math.min(
+        timelineEnd,
+        item.end ? toTimestamp(item.end) : endPoint
+      ),
+    }))
+    .filter((item) => item.start > 0 && item.end > item.start)
+    .sort((a, b) => a.start - b.start);
+
+  const segments = [];
+  let cursor = checkIn;
+
+  const addSegment = (type, start, end) => {
+    const safeStart = Math.max(checkIn, start);
+    const safeEnd = Math.min(timelineEnd, end);
+    if (safeEnd <= safeStart) return;
+
+    const duration = safeEnd - safeStart;
+    segments.push({
+      type,
+      duration,
+      percent: (duration / shiftMs) * 100,
+      offset: ((safeStart - checkIn) / shiftMs) * 100,
+    });
+  };
+
+  breaks.forEach((item) => {
+    const breakStart = Math.max(cursor, item.start);
+    const breakEnd = Math.max(breakStart, item.end);
+
+    if (breakStart > cursor) {
+      addSegment("work", cursor, breakStart);
+    }
+
+    if (breakEnd > breakStart) {
+      addSegment("break", breakStart, breakEnd);
+    }
+
+    cursor = Math.max(cursor, breakEnd);
+  });
+
+  if (timelineEnd > cursor) {
+    addSegment("work", cursor, timelineEnd);
+  }
+
+  return segments;
+};
 /* ---------- Component ---------- */
 export default function EmployeeDashboard() {
   const navigate = useNavigate();
@@ -120,7 +193,9 @@ const employeeId = session?.employeeId;
 
 const [records, setRecords] = useState([]);
 const [attendanceLoading, setAttendanceLoading] = useState(true);
-
+// Today's hourly Work Updates report
+const [workUpdateReport, setWorkUpdateReport] = useState(null);
+const [workUpdateLoading, setWorkUpdateLoading] = useState(true);
 const [now, setNow] = useState(Date.now());
 
 const [today, setToday] = useState(dateKey());
@@ -200,6 +275,63 @@ useEffect(() => {
 
   loadAttendance();
 }, [employeeId]);
+
+
+// Load the employee's Work Updates from MySQL.
+// This runs independently of Check-In status.
+useEffect(() => {
+  if (!employeeId) {
+    setWorkUpdateLoading(false);
+    return;
+  }
+
+  let isMounted = true;
+
+  const loadTodayWorkUpdates = async () => {
+    try {
+      setWorkUpdateLoading(true);
+
+      const response = await api.getMyWorkUpdates();
+
+      const workUpdates = Array.isArray(response)
+        ? response
+        : response.workUpdates ||
+          response.reports ||
+          response.data?.workUpdates ||
+          response.data ||
+          [];
+
+      const todayReport = workUpdates.find((item) => {
+        const reportDate = String(
+          item.report_date || item.reportDate || item.date || ""
+        ).slice(0, 10);
+
+        return reportDate === today;
+      });
+
+      if (isMounted) {
+        setWorkUpdateReport(todayReport || null);
+      }
+    } catch (error) {
+      console.error("Work Updates loading error:", error);
+
+      if (isMounted) {
+        setWorkUpdateReport(null);
+        showToast("warn", "Unable to verify today's Work Updates.");
+      }
+    } finally {
+      if (isMounted) {
+        setWorkUpdateLoading(false);
+      }
+    }
+  };
+
+  loadTodayWorkUpdates();
+
+  return () => {
+    isMounted = false;
+  };
+}, [employeeId, today]);
 
 // Load the complete employee profile from the employee JSON Server.
 useEffect(() => {
@@ -310,6 +442,7 @@ const updateToday = async (updates) => {
   };
 
   /* ---------- Derived state ---------- */
+/* ---------- Derived state ---------- */
 const checkInTimestamp = Number(todayRecord?.checkIn);
 const checkOutTimestamp = Number(todayRecord?.checkOut);
 
@@ -318,7 +451,13 @@ const hasValidCheckIn =
 
 const checkedIn = !!todayRecord;
 const checkedOut = !!todayRecord?.checkOut;
+const workUpdateSubmitted = Boolean(workUpdateReport);
 
+const canCheckIn =
+  workUpdateSubmitted &&
+  !checkedIn &&
+  !attendanceLoading &&
+  !workUpdateLoading;
 const openBreak = todayRecord?.breaks?.find((b) => !b.end);
 const reportSubmitted = !!todayRecord?.reportSubmitted;
 
@@ -331,37 +470,65 @@ const status = !checkedIn
   : "Working";
 
 const endPoint =
-  checkedOut && Number.isFinite(checkOutTimestamp)
+  checkedOut && checkOutTimestamp > 0
     ? checkOutTimestamp
     : now;
 
-const elapsed =
-  checkedIn && hasValidCheckIn
-    ? Math.max(0, endPoint - checkInTimestamp)
-    : 0;
-
-const remaining = Math.max(0, WORK_MS - elapsed);
-
-const overtime = Math.max(0, elapsed - WORK_MS);
-
-const progress = Math.min(
-  100,
-  Math.max(0, (elapsed / WORK_MS) * 100)
-);
-
-const timerColor = getTimerColor(progress);
+const elapsed = checkedIn
+  ? Math.max(0, endPoint - checkInTimestamp)
+  : 0;
 
 const totalBreak = checkedIn
   ? breakMs(todayRecord, endPoint)
   : 0;
 
+// Actual working duration, excluding breaks
+const workingDuration = Math.max(
+  0,
+  elapsed - totalBreak
+);
+
+// Remaining time is measured against the full 9-hour attendance window.
+const remaining = Math.max(0, SHIFT_MS - elapsed);
+
+// Overtime begins after the complete 9-hour shift.
+const overtime = Math.max(0, elapsed - SHIFT_MS);
+
+// Working progress is measured against the 8-hour net work target.
+const workingProgress = Math.min(
+  100,
+  (workingDuration / WORK_MS) * 100
+);
+
 const expectedOut = hasValidCheckIn
-  ? checkInTimestamp + WORK_MS
+  ? checkInTimestamp + SHIFT_MS
   : null;
 
+const ringSegments = buildRingSegments(
+  todayRecord,
+  endPoint,
+  SHIFT_MS
+);
 
   /* ---------- Actions ---------- */
+
 const handleCheckIn = async () => {
+  // Require today's Work Updates before Check-In
+  if (!workUpdateSubmitted) {
+    showToast(
+      "warn",
+      "Please submit today's hourly Work Updates before checking in."
+    );
+
+    setActiveModule("Work Updates");
+    return;
+  }
+
+  // Prevent check-in while data is loading or if already checked in
+  if (attendanceLoading || workUpdateLoading || checkedIn) {
+    return;
+  }
+
   try {
     const latest = await api.getAttendance(employeeId);
 
@@ -375,21 +542,22 @@ const handleCheckIn = async () => {
     const ts = Date.now();
 
     const newRecord = await api.addAttendance({
-  employeeId,
-  employeeCode: session.employeeCode || "",
-  employeeName: session.name || "",
-  date: dateKey(ts),
+      employeeId,
+      employeeCode: session.employeeCode || "",
+      employeeName: session.name || "",
+      date: dateKey(ts),
 
-  checkIn: ts,
-  checkInTime: formatTimeForStorage(ts),
+      checkIn: ts,
+      checkInTime: formatTimeForStorage(ts),
 
-  checkOut: null,
-  checkOutTime: null,
+      checkOut: null,
+      checkOutTime: null,
 
-  breaks: [],
-  report: null,
-  reportSubmitted: false
-});
+      breaks: [],
+      report: null,
+      reportSubmitted: false
+    });
+
     setRecords((previous) => [...previous, newRecord]);
 
     showToast(
@@ -399,9 +567,10 @@ const handleCheckIn = async () => {
 
   } catch (error) {
     console.error("Check-in error:", error);
-    showToast("warn", "Unable to save check-in. Please try again.");
+    showToast("warn", error.message || "Unable to save check-in. Please try again.");
   }
 };
+ 
 
 const handleBreak = async () => {
   if (!checkedIn || checkedOut) return;
@@ -410,29 +579,29 @@ const handleBreak = async () => {
 
   try {
     if (openBreak) {
-      const updatedBreaks = todayRecord.breaks.map((b) =>
+      // End the currently running break
+      const updatedBreaks = (todayRecord.breaks || []).map((b) =>
         b.end ? b : { ...b, end: ts }
       );
 
       await updateToday({
-        breaks: updatedBreaks
+        breaks: updatedBreaks,
       });
 
-      showToast("ok", "Welcome back! Break ended.");
-
+      showToast("ok", "Break ended. Working time resumed.");
     } else {
+      // Start a new break
       const updatedBreaks = [
         ...(todayRecord.breaks || []),
-        { start: ts, end: null }
+        { start: ts, end: null },
       ];
 
       await updateToday({
-        breaks: updatedBreaks
+        breaks: updatedBreaks,
       });
 
-      showToast("ok", "Break started. The 9-hour timer keeps running.");
+      showToast("ok", "Break started. Working time paused.");
     }
-
   } catch (error) {
     console.error("Break update error:", error);
     showToast("warn", "Unable to update break details.");
@@ -553,8 +722,8 @@ const handleLogout = () => {
     "Checked Out": <CheckCircle2 size={16} />,
   }[status];
 
-  const ringR = 92;
-  const ringC = 2 * Math.PI * ringR;
+const ringR = 92;
+
 
   return (
     <section className="emp-dashboard">
@@ -669,8 +838,8 @@ const handleLogout = () => {
                   <div className="emp-overview-card">
                     <span className="emp-overview-icon"><Timer size={20} /></span>
                     <small>Working Time</small>
-                    <strong>{formatDuration(elapsed)}</strong>
-                    <span className="emp-overview-caption">of 09:00:00 target</span>
+                     <strong>{formatDuration(workingDuration)}</strong>
+                    <span className="emp-overview-caption">of 08:00:00 work target</span>
                     <button type="button" onClick={() => setActiveModule("Attendance")}>
                       Open timer <i className="bi bi-arrow-right" />
                     </button>
@@ -680,9 +849,14 @@ const handleLogout = () => {
                   <div className="emp-overview-card">
                     <span className="emp-overview-icon"><ClipboardList size={20} /></span>
                     <small>Daily Work Report</small>
-                    <strong>{reportSubmitted ? "Submitted" : "Pending"}</strong>
-                    <span className="emp-overview-caption">Today's work update</span>
-                    <button type="button" onClick={() => setActiveModule("Work Updates")}>
+<strong> {workUpdateLoading ? "Loading..."
+    : workUpdateSubmitted
+    ? "Submitted"
+    : "Pending"}
+</strong>                    
+<span className="emp-overview-caption">
+  Nine hourly work updates
+</span>                    <button type="button" onClick={() => setActiveModule("Work Updates")}>
                       {reportSubmitted ? "View report" : "Add work update"} <i className="bi bi-arrow-right" />
                     </button>
                   </div>
@@ -771,38 +945,53 @@ const handleLogout = () => {
       transition={{ duration: 0.5, delay: 0.1 }}
     >
       <h5 className="emp-card-title">
-        <Timer size={18} /> Working Timer (9 hrs incl. breaks)
+        <Timer size={18} /> Working Timer (8 hrs work + 1 hr break)
       </h5>
 
-      <div className="emp-ring">
-        <svg viewBox="0 0 220 220">
-          {/* Background Circle */}
-          <circle
-            cx="110"
-            cy="110"
-            r={ringR}
-            className="ring-bg"
-          />
+  <div className="emp-ring">
+  <svg viewBox="0 0 220 220">
+    {/* Red base: all unelapsed time in the 9-hour shift */}
+    <circle
+      cx="110"
+      cy="110"
+      r={ringR}
+      pathLength="100"
+      fill="none"
+      stroke="#EF4444"
+      strokeWidth="11"
+      transform="rotate(-90 110 110)"
+    />
 
-          {/* Dynamic RED to GREEN Progress Circle */}
-          <circle
-            cx="110"
-            cy="110"
-            r={ringR}
-            className="ring-fg"
-            style={{ stroke: timerColor }}
-            strokeDasharray={ringC}
-            strokeDashoffset={ringC * (1 - progress / 100)}
-            transform="rotate(-90 110 110)"
-          />
-        </svg>
+    {/* Chronological work (green) and break (yellow) intervals */}
+    {ringSegments.map((segment, index) => (
+      <circle
+        key={`${segment.type}-${index}`}
+        cx="110"
+        cy="110"
+        r={ringR}
+        pathLength="100"
+        fill="none"
+        stroke={segment.type === "break" ? "#FACC15" : "#22C55E"}
+        strokeWidth="11"
+        strokeLinecap="round"
+        strokeDasharray={`${segment.percent} ${100 - segment.percent}`}
+        strokeDashoffset={-segment.offset}
+        transform="rotate(-90 110 110)"
+        style={{
+          transition: "stroke-dasharray 1s linear, stroke-dashoffset 1s linear",
+        }}
+      />
+    ))}
+  </svg>
 
-        <div className="emp-ring-text">
-          <small>Elapsed</small>
-          <strong>{formatDuration(elapsed)}</strong>
-          <span>{Math.floor(progress)}% of 9 hrs</span>
-        </div>
-      </div>
+  <div className="emp-ring-text">
+    <small>{openBreak ? "On Break" : "Working Time"}</small>
+
+    <strong>{formatDuration(workingDuration)}</strong>
+
+    <span>{Math.floor(workingProgress)}% of 8 hrs</span>
+  </div>
+</div>
 
       <div className="emp-time-grid">
         <div className="emp-time-box">
@@ -824,18 +1013,33 @@ const handleLogout = () => {
           9-hour target completed (+{formatDuration(overtime)} extra)
         </div>
       )}
-
+{!checkedIn && !workUpdateSubmitted && !workUpdateLoading && (
+  <div className="emp-note warn">
+    <Lock size={16} />
+    Submit all nine hourly Work Updates to unlock Check In.
+    <button
+      type="button"
+      onClick={() => setActiveModule("Work Updates")}
+    >
+      Go to Work Updates
+    </button>
+  </div>
+)}
       {/* Actions */}
       <div className="emp-actions">
         <button
-          type="button"
-          className="emp-btn in"
-          onClick={handleCheckIn}
-          disabled={checkedIn || attendanceLoading}
-        >
-          <LogIn size={18} /> Check In
-        </button>
-
+  type="button"
+  className="emp-btn in"
+  onClick={handleCheckIn}
+  disabled={!canCheckIn}
+  title={
+    !workUpdateSubmitted
+      ? "Submit today's Work Updates before checking in"
+      : ""
+  }
+>
+  <LogIn size={18} /> Check In
+</button>
         <button
           type="button"
           className="emp-btn brk"
@@ -988,20 +1192,28 @@ const handleLogout = () => {
               id: "checkOut",
               header: "Check-Out",
             },
-            {
-              accessorFn: (row) => {
-                const endTime =
-                  row.checkOut || (row.date === today ? now : row.checkIn);
+ {
+  accessorFn: (row) => {
+    const endTime =
+      row.checkOut || (row.date === today ? now : row.checkIn);
 
-                const worked = endTime - row.checkIn;
+    const totalAttendance = Math.max(
+      0,
+      Number(endTime) - Number(row.checkIn)
+    );
 
-                return Number.isFinite(worked) && worked >= 0
-                  ? formatDuration(worked)
-                  : "--";
-              },
-              id: "worked",
-              header: "Worked",
-            },
+    const totalBreak = breakMs(row, Number(endTime));
+
+    const workingHours = Math.max(
+      0,
+      totalAttendance - totalBreak
+    );
+
+    return formatDuration(workingHours);
+  },
+  id: "worked",
+  header: "Working Hours",
+},
             {
               accessorFn: (row) => {
                 const isToday = row.date === today;
@@ -1156,80 +1368,30 @@ const handleLogout = () => {
             </motion.div>
           )}
 
-          {activeModule === "Work Updates" && (
-            <motion.div
-              className="emp-module-content"
-              initial={{ opacity: 0, y: 14 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.35 }}
-            >
-          {/* Report card */}
-          <div className="col-12">
-            <motion.div
-              id="work-report"
-              className="emp-card"
-              initial={{ opacity: 0, y: 25 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.15 }}
-            >
-              <h5 className="emp-card-title"><ClipboardList size={18} /> Today's Work Updates</h5>
+       
+{activeModule === "Work Updates" && (
+  <motion.div
+    className="emp-module-content"
+    initial={{ opacity: 0, y: 14 }}
+    animate={{ opacity: 1, y: 0 }}
+    transition={{ duration: 0.35 }}
+  >
+    {/* New hourly Work Updates module */}
+    <EmployeeWorkUpdates
+      report={workUpdateReport}
+      loading={workUpdateLoading}
+      onSubmitted={(savedReport) => {
+        setWorkUpdateReport(savedReport);
+        showToast(
+          "ok",
+          "Work Updates submitted. Check In is now available."
+        );
+      }}
+    />
 
-              {!checkedIn ? (
-                <div className="emp-empty">
-                  <LogIn size={38} />
-                  <p>Check in to start your day. The daily work report will be available once you are checked in.</p>
-                </div>
-              ) : (
-                <form onSubmit={handleSubmitReport} noValidate>
-                  <div className="row g-3">
-                    {REPORT_FIELDS.map((f) => (
-                      <div className="col-12" key={f.name}>
-                        <label className="emp-label" htmlFor={f.name}>
-                          <i className={`bi ${f.icon}`}></i> {f.label}
-                          {f.required && <span className="req">*</span>}
-                        </label>
-                        <textarea
-                          id={f.name}
-                          name={f.name}
-                          rows={2}
-                          value={report[f.name]}
-                          onChange={onField}
-                          placeholder={f.placeholder}
-                          disabled={checkedOut}
-                          className={errors[f.name] ? "invalid" : ""}
-                        />
-                        <AnimatePresence>
-                          {errors[f.name] && (
-                            <motion.small
-                              className="emp-error"
-                              initial={{ opacity: 0, y: -4 }}
-                              animate={{ opacity: 1, y: 0 }}
-                              exit={{ opacity: 0 }}
-                            >
-                              <AlertTriangle size={13} /> {errors[f.name]}
-                            </motion.small>
-                          )}
-                        </AnimatePresence>
-                      </div>
-                    ))}
-                  </div>
 
-                  {!checkedOut && (
-                    <button type="submit" className="emp-btn save mt-4">
-                      <Save size={18} /> {reportSubmitted ? "Update Report" : "Submit Report"}
-                    </button>
-                  )}
-                  {checkedOut && (
-                    <div className="emp-note ok mt-3">
-                      <Lock size={16} /> Report locked after check-out.
-                    </div>
-                  )}
-                </form>
-              )}
-            </motion.div>
-          </div>
-            </motion.div>
-          )}
+  </motion.div>
+)}
 
 
 {activeModule === "My Profile" && (

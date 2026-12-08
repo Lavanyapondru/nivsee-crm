@@ -9,7 +9,7 @@ const tabs = [
     { name: "Attendance", icon: "bi-calendar-check" },
     { name: "Tasks", icon: "bi-check2-square" },
     { name: "Leaves", icon: "bi-calendar2-minus" },
-    { name: "Reports", icon: "bi-kanban" },
+    { name: "Work Reports", icon: "bi-journal-text" },
     { name: "Documents", icon: "bi-folder2-open" }
 ];
 
@@ -193,7 +193,13 @@ const [historyTo, setHistoryTo] = useState("");
 // Leave history date filters
 const [leaveFrom, setLeaveFrom] = useState("");
 const [leaveTo, setLeaveTo] = useState("");
-
+// Employee daily work report history
+const [employeeWorkReports, setEmployeeWorkReports] = useState([]);
+const [workReportsLoading, setWorkReportsLoading] = useState(false);
+const [workReportsError, setWorkReportsError] = useState("");
+const [workReportFrom, setWorkReportFrom] = useState("");
+const [workReportTo, setWorkReportTo] = useState("");
+const [selectedWorkReport, setSelectedWorkReport] = useState(null);
 
     // Editable employee form
     const [form, setForm] = useState({
@@ -443,6 +449,56 @@ const employeeTaskColumns = [
     },
 ];
 
+const employeeWorkReportColumns = [
+    {
+        accessorKey: "report_date",
+        header: "Report Date",
+        Cell: ({ cell }) => formatDate(cell.getValue()),
+    },
+    {
+        accessorKey: "submitted_at",
+        header: "Submitted At",
+        Cell: ({ cell }) => {
+            const value = cell.getValue();
+            return value
+                ? new Date(value).toLocaleString("en-IN")
+                : "--";
+        },
+    },
+    {
+        accessorKey: "department",
+        header: "Department",
+        Cell: ({ cell }) => cell.getValue() || "--",
+    },
+    {
+        accessorKey: "designation",
+        header: "Designation",
+        Cell: ({ cell }) => cell.getValue() || "--",
+    },
+    {
+        id: "entries",
+        header: "Hourly Entries",
+        Cell: ({ row }) => (
+            <span className="work-update-entry-count">
+                {row.original.entries?.length || 0} / 10
+            </span>
+        ),
+    },
+    {
+        id: "action",
+        header: "Action",
+        enableSorting: false,
+        Cell: ({ row }) => (
+            <button
+                type="button"
+                className="work-update-view-btn"
+                onClick={() => setSelectedWorkReport(row.original)}
+            >
+                View Work Report
+            </button>
+        ),
+    },
+];
     // Load employee profile
     const loadEmployee = async () => {
         try {
@@ -563,6 +619,48 @@ useEffect(() => {
         loadEmployeeLeaves();
     }
 }, [id]);
+
+// Fetch daily work reports for the selected employee
+useEffect(() => {
+    if (activeTab !== "Work Reports" || !id) return;
+
+    let isCurrent = true;
+
+    const loadWorkReports = async () => {
+        try {
+            setWorkReportsLoading(true);
+            setWorkReportsError("");
+
+            const response = await api.getAllWorkUpdates({
+                employeeId: id,
+                fromDate: workReportFrom || undefined,
+                toDate: workReportTo || undefined,
+            });
+
+            if (isCurrent) {
+                setEmployeeWorkReports(
+                    Array.isArray(response.data) ? response.data : []
+                );
+            }
+        } catch (error) {
+            console.error("Employee Work Reports Error:", error);
+
+            if (isCurrent) {
+                setWorkReportsError(
+                    error.message || "Unable to load employee work reports."
+                );
+            }
+        } finally {
+            if (isCurrent) setWorkReportsLoading(false);
+        }
+    };
+
+    loadWorkReports();
+
+    return () => {
+        isCurrent = false;
+    };
+}, [activeTab, id, workReportFrom, workReportTo]);
 
 // Automatically activate the tab requested in the URL
 useEffect(() => {
@@ -1586,6 +1684,197 @@ const closeScreenshotPreview = () => {
             </div>
         )}
     </div>
+    ) : activeTab === "Work Reports" ? (
+
+    <div className="employee-task-history employee-work-report-history">
+
+        <div className="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-3">
+            <div>
+                <h5 className="mb-1">Employee Work Report History</h5>
+                <p className="mb-0">
+                    Daily work submissions and hourly activity history.
+                </p>
+            </div>
+
+            <HistoryDateFilter
+                fromDate={workReportFrom}
+                toDate={workReportTo}
+                onFromChange={setWorkReportFrom}
+                onToChange={setWorkReportTo}
+                onClear={() => {
+                    setWorkReportFrom("");
+                    setWorkReportTo("");
+                }}
+            />
+        </div>
+
+        {workReportsLoading ? (
+            <p className="text-info">Loading work report history...</p>
+        ) : workReportsError ? (
+            <p className="text-danger">{workReportsError}</p>
+        ) : (
+            <MaterialReactTable
+                columns={employeeWorkReportColumns}
+                data={employeeWorkReports}
+                enableColumnActions
+                enableColumnFilters
+                enableDensityToggle={false}
+                enableFullScreenToggle
+                enableHiding
+                enableGlobalFilter
+                enablePagination
+                enableSorting
+                initialState={{
+                    pagination: {
+                        pageIndex: 0,
+                        pageSize: 5,
+                    },
+                }}
+                muiTablePaperProps={{ elevation: 0 }}
+                muiTableHeadCellProps={{
+                    sx: {
+                        backgroundColor: "#16465d",
+                        color: "#48d9ee",
+                        fontWeight: 600,
+                        fontSize: "13px",
+                        borderBottom: "1px solid #24536a",
+                    },
+                }}
+                muiTableBodyCellProps={{
+                    sx: {
+                        backgroundColor: "#0d3043",
+                        color: "#ffffff",
+                        fontSize: "13px",
+                        borderBottom: "1px solid #24536a",
+                    },
+                }}
+                muiTableBodyRowProps={{
+                    sx: { "&:hover td": { backgroundColor: "#16465d" } },
+                }}
+                renderEmptyRowsFallback={() => (
+                    <div className="attendance-empty">
+                        No daily work reports found for this employee.
+                    </div>
+                )}
+            />
+        )}
+
+        {/* Selected daily report details */}
+        {selectedWorkReport && (
+            <div
+                role="presentation"
+                onMouseDown={(event) => {
+                    if (event.target === event.currentTarget) {
+                        setSelectedWorkReport(null);
+                    }
+                }}
+                style={{
+                    position: "fixed", inset: 0, zIndex: 1500,
+                    background: "rgba(3, 12, 22, 0.82)",
+                    display: "flex", alignItems: "center", justifyContent: "center",
+                    padding: "20px",
+                }}
+            >
+                <section
+                    role="dialog"
+                    aria-modal="true"
+                    aria-labelledby="employee-work-report-title"
+                    style={{
+                        width: "min(100%, 900px)", maxHeight: "90vh", overflowY: "auto",
+                        background: "#0d3043", color: "#fff", border: "1px solid #24536a",
+                        borderRadius: "14px", padding: "22px",
+                        boxShadow: "0 20px 60px rgba(0,0,0,.45)",
+                    }}
+                >
+                    <div className="d-flex justify-content-between align-items-start gap-3 mb-3">
+                        <div>
+                            <h5 id="employee-work-report-title" className="mb-1">
+                                Daily Work Report
+                            </h5>
+                            <p className="text-secondary mb-0">
+                                {employee?.name || "Employee"} · {employeeCode}
+                            </p>
+                        </div>
+                        <button
+                            type="button"
+                            className="btn btn-outline-info btn-sm"
+                            onClick={() => setSelectedWorkReport(null)}
+                        >
+                            Close
+                        </button>
+                    </div>
+
+                    <div className="row g-3 mb-4">
+                        <div className="col-sm-4">
+                            <small className="text-secondary d-block">Report Date</small>
+                            <strong>{formatDate(selectedWorkReport.report_date)}</strong>
+                        </div>
+                        <div className="col-sm-4">
+                            <small className="text-secondary d-block">Submitted At</small>
+                            <strong>
+                                {selectedWorkReport.submitted_at
+                                    ? new Date(selectedWorkReport.submitted_at).toLocaleString("en-IN")
+                                    : "--"}
+                            </strong>
+                        </div>
+                        <div className="col-sm-4">
+                            <small className="text-secondary d-block">Hourly Entries</small>
+                            <strong>{selectedWorkReport.entries?.length || 0} / 10</strong>
+                        </div>
+                    </div>
+
+                    <div className="d-flex flex-column gap-2">
+                        {Array.from({ length: 10 }, (_, index) => {
+                            const startHour = index + 10;
+                            const entry = (selectedWorkReport.entries || []).find((item) => {
+                                const hour = Number(String(item.start_time || "").slice(0, 2));
+                                return hour === startHour;
+                            });
+                            const screenshot = entry?.screenshot
+                                ? (/^https?:\/\//i.test(entry.screenshot)
+                                    ? entry.screenshot
+                                    : `${API_URL}${entry.screenshot.startsWith("/") ? "" : "/"}${entry.screenshot}`)
+                                : "";
+                            const label = `${startHour > 12 ? startHour - 12 : startHour}:00 ${startHour >= 12 ? "PM" : "AM"} - ${startHour + 1 > 12 ? startHour + 1 - 12 : startHour + 1}:00 ${startHour + 1 >= 12 ? "PM" : "AM"}`;
+
+                            return (
+                                <div
+                                    key={entry?.id || startHour}
+                                    style={{
+                                        display: "grid", gridTemplateColumns: "150px minmax(0,1fr) auto",
+                                        gap: "12px", alignItems: "center", padding: "13px",
+                                        border: index === 9 ? "1px dashed rgba(72,217,238,.55)" : "1px solid #24536a",
+                                        borderRadius: "9px", background: "#12394d",
+                                    }}
+                                >
+                                    <div>
+                                        <strong>{label}</strong>
+                                        {index === 9 && <small className="d-block text-info">Optional</small>}
+                                    </div>
+                                    <div style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
+                                        {entry?.description || "No description submitted."}
+                                    </div>
+                                    {screenshot ? (
+                                        <a
+                                            href={screenshot}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="btn btn-outline-info btn-sm"
+                                        >
+                                            View Screenshot
+                                        </a>
+                                    ) : (
+                                        <small className="text-secondary">No screenshot</small>
+                                    )}
+                                </div>
+                            );
+                        })}
+                    </div>
+                </section>
+            </div>
+        )}
+
+    </div>
 ) : activeTab === "Leaves" ? (
     <div className="w-100">
 
@@ -1696,6 +1985,7 @@ const closeScreenshotPreview = () => {
 
   ) : (
 
+    
     /* Other profile tabs */
     <>
       <div className="profile-coming-icon">
