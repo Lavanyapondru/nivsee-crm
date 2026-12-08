@@ -2039,3 +2039,984 @@
 .today-tasks-mrt .MuiInputLabel-root.Mui-focused {
   color: #000000 !important;
 }
+
+/* =========================================
+   COMPACT TASK ACTIONS - BOTH TABLES
+========================================= */
+
+.employee-task-actions {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center;
+    justify-content: flex-start;
+    flex-wrap: nowrap;
+    gap: 8px;
+    min-width: max-content;
+}
+
+.employee-task-actions button {
+    position: relative;
+    overflow: hidden;
+
+    min-width: 68px;
+    width: auto;
+    padding: 8px 12px;
+    margin: 0 !important;
+
+    white-space: nowrap;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.2px;
+
+    border: 1px solid #59f2fe70;
+    border-radius: 8px;
+
+    cursor: pointer;
+    transition:
+        transform 0.25s ease,
+        box-shadow 0.25s ease,
+        border-color 0.25s ease,
+        background 0.25s ease;
+}
+
+.employee-task-actions button::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: -120%;
+
+    width: 70%;
+    height: 100%;
+
+    background: linear-gradient(
+        110deg,
+        transparent,
+        rgba(255, 255, 255, 0.18),
+        transparent
+    );
+
+    transition: left 0.45s ease;
+}
+
+.employee-task-actions button:hover::before {
+    left: 140%;
+}
+
+.employee-task-actions button:hover:not(:disabled) {
+    transform: translateY(-3px);
+    border-color: #59f2fe;
+    box-shadow: 0 5px 16px #59f2fe35;
+}
+
+.employee-task-actions button:active:not(:disabled) {
+    transform: translateY(-1px) scale(0.97);
+}
+
+.employee-task-actions button:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+/* Individual action button colors */
+
+.employee-task-actions .task-action-start,
+.employee-task-actions .task-action-resume {
+    color: #062a21;
+    background: linear-gradient(135deg, #43e6ad, #16b889);
+    border-color: #43e6ad;
+}
+
+.employee-task-actions .task-action-pause {
+    color: #2c2005;
+    background: linear-gradient(135deg, #ffd166, #e9a927);
+    border-color: #ffd166;
+}
+
+.employee-task-actions .task-action-submit {
+    color: #ffffff;
+    background: linear-gradient(135deg, #168bd1, #1263a8);
+    border-color: #42b9ff;
+}
+
+.employee-task-actions .task-action-start:hover:not(:disabled),
+.employee-task-actions .task-action-resume:hover:not(:disabled) {
+    box-shadow: 0 5px 16px #43e6ad45;
+}
+
+.employee-task-actions .task-action-pause:hover:not(:disabled) {
+    box-shadow: 0 5px 16px #ffd16645;
+}
+
+.employee-task-actions .task-action-submit:hover:not(:disabled) {
+    box-shadow: 0 5px 16px #42b9ff50;
+}
+
+/* =========================================
+   WORK UPDATE BUTTON
+========================================= */
+
+.employee-work-update-open-btn {
+    position: relative;
+    overflow: hidden;
+
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+
+    padding: 9px 13px;
+    white-space: nowrap;
+
+    color: #59f2fe;
+    background: linear-gradient(135deg, #103448, #0b293b);
+
+    border: 1px solid #59f2fe75;
+    border-radius: 8px;
+
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+
+    transition: all 0.3s ease;
+}
+
+.employee-work-update-open-btn::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+
+    background: linear-gradient(
+        120deg,
+        transparent 25%,
+        #59f2fe25 50%,
+        transparent 75%
+    );
+
+    transform: translateX(-110%);
+    transition: transform 0.5s ease;
+}
+
+.employee-work-update-open-btn:hover::after {
+    transform: translateX(110%);
+}
+
+.employee-work-update-open-btn:hover {
+    color: #061f2d;
+    background: linear-gradient(135deg, #59f2fe, #26c9e0);
+
+    border-color: #ffffff;
+    transform: translateY(-3px);
+
+    box-shadow:
+        0 5px 18px #59f2fe40,
+        0 0 10px #59f2fe20;
+}
+
+.employee-work-update-open-btn:active {
+    transform: scale(0.97);
+}
+
+/* Compact table rows */
+
+.employee-mrt-wrapper .MuiTableBody-root .MuiTableCell-root {
+    padding: 11px 12px !important;
+    vertical-align: middle !important;
+    transition: background 0.2s ease;
+}
+
+/* =========================================
+   WORK UPDATE MODAL OVERLAY
+========================================= */
+
+.employee-work-update-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 99999;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    padding: 18px;
+
+    background: rgba(0, 8, 18, 0.82);
+    backdrop-filter: blur(9px);
+    -webkit-backdrop-filter: blur(9px);
+
+    animation: employeeWorkFadeIn 0.25s ease;
+}
+
+/* Modal container */
+
+.employee-work-update-modal {
+    position: relative;
+
+    width: min(620px, 100%);
+    max-height: 90vh;
+    overflow-y: auto;
+
+    color: #ffffff;
+    background: linear-gradient(145deg, #0c2c40, #071d2b);
+
+    border: 1px solid #59f2fe75;
+    border-radius: 16px;
+
+    box-shadow:
+        0 20px 60px #00000090,
+        0 0 25px #59f2fe16;
+
+    animation: employeeWorkModalIn 0.35s cubic-bezier(.2,.8,.2,1);
+}
+
+.employee-work-update-modal::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 10%;
+
+    width: 80%;
+    height: 2px;
+
+    background: linear-gradient(
+        90deg,
+        transparent,
+        #59f2fe,
+        #ffffff,
+        #59f2fe,
+        transparent
+    );
+
+    box-shadow: 0 0 14px #59f2fe;
+}
+
+/* Modal header */
+
+.employee-work-update-modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+
+    padding: 20px 22px;
+
+    background: #10344855;
+    border-bottom: 1px solid #59f2fe30;
+}
+
+.employee-work-update-modal-header h3 {
+    margin: 0 0 6px;
+
+    color: #59f2fe;
+    font-size: 19px;
+    font-weight: 750;
+    letter-spacing: 0.3px;
+}
+
+.employee-work-update-modal-header p {
+    margin: 0;
+    color: #a5bac8;
+    font-size: 12px;
+}
+
+/* Close button */
+
+.employee-work-update-close {
+    display: grid;
+    place-items: center;
+
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
+
+    color: #59f2fe;
+    background: #103448;
+    border: 1px solid #59f2fe65;
+    border-radius: 9px;
+
+    font-size: 24px;
+    cursor: pointer;
+
+    transition: all 0.25s ease;
+}
+
+.employee-work-update-close:hover:not(:disabled) {
+    color: #ffffff;
+    background: #d94357;
+    border-color: #ff7182;
+
+    transform: rotate(90deg);
+    box-shadow: 0 0 15px #d9435760;
+}
+
+/* Task information */
+
+.employee-work-update-task-info {
+    margin: 19px 22px;
+    padding: 16px;
+
+    background: linear-gradient(135deg, #103448, #0c293a);
+    border: 1px solid #59f2fe45;
+    border-left: 3px solid #59f2fe;
+    border-radius: 10px;
+
+    transition: border-color 0.25s ease;
+}
+
+.employee-work-update-task-info:hover {
+    border-color: #59f2fe;
+    box-shadow: 0 0 14px #59f2fe15;
+}
+
+.employee-work-update-task-info small {
+    display: block;
+    color: #59f2fe;
+    font-size: 11px;
+    font-weight: 700;
+    margin-bottom: 6px;
+}
+
+.employee-work-update-task-info strong {
+    color: #ffffff;
+    font-size: 13px;
+}
+
+.employee-work-update-task-info p {
+    margin: 8px 0 0;
+    color: #dcebf1;
+    font-size: 12px;
+    line-height: 1.7;
+}
+
+/* Form fields */
+
+.employee-work-update-field {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+
+    margin: 19px 22px;
+}
+
+.employee-work-update-field label {
+    color: #59f2fe;
+    font-size: 12px;
+    font-weight: 750;
+}
+
+.employee-work-update-field textarea {
+    width: 100%;
+    min-height: 110px;
+    box-sizing: border-box;
+    resize: vertical;
+
+    padding: 13px;
+
+    color: #ffffff;
+    background: #071f2e;
+
+    border: 1px solid #ffffff45;
+    border-radius: 9px;
+
+    font-size: 13px;
+    line-height: 1.6;
+
+    transition: all 0.25s ease;
+}
+
+.employee-work-update-field textarea::placeholder {
+    color: #819baa;
+}
+
+.employee-work-update-field textarea:hover {
+    border-color: #59f2fe75;
+}
+
+.employee-work-update-field textarea:focus {
+    outline: none;
+
+    border-color: #59f2fe;
+    box-shadow:
+        0 0 0 3px #59f2fe20,
+        0 0 14px #59f2fe15;
+}
+
+/* Screenshot upload */
+
+.employee-work-update-field input[type="file"] {
+    width: 100%;
+    padding: 12px;
+    box-sizing: border-box;
+
+    color: #ffffff;
+    background: #071f2e;
+
+    border: 1px dashed #59f2fe75;
+    border-radius: 9px;
+
+    font-size: 12px;
+    cursor: pointer;
+
+    transition: all 0.25s ease;
+}
+
+.employee-work-update-field input[type="file"]:hover {
+    background: #103448;
+    border-color: #59f2fe;
+    box-shadow: 0 0 12px #59f2fe15;
+}
+
+.employee-work-update-field input[type="file"]::file-selector-button {
+    margin-right: 12px;
+    padding: 7px 11px;
+
+    color: #062432;
+    background: #59f2fe;
+
+    border: none;
+    border-radius: 6px;
+
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+
+    transition: all 0.2s ease;
+}
+
+.employee-work-update-field input[type="file"]::file-selector-button:hover {
+    background: #ffffff;
+}
+
+.employee-work-update-field small {
+    color: #a5bac8;
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+/* Selected files */
+
+.employee-work-update-selected-files {
+    padding: 10px 13px;
+
+    background: #071f2e;
+    border: 1px solid #59f2fe40;
+    border-radius: 9px;
+
+    animation: employeeWorkFadeIn 0.25s ease;
+}
+
+.employee-work-update-selected-files p {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+
+    margin: 6px 0;
+
+    color: #59f2fe;
+    font-size: 11px;
+    overflow-wrap: anywhere;
+}
+
+/* Validation */
+
+.employee-work-update-validation {
+    margin: 10px 22px;
+    padding: 10px 12px;
+
+    color: #ffb8a8;
+    background: #a52d3820;
+
+    border: 1px solid #ff718260;
+    border-left: 3px solid #ff7182;
+    border-radius: 7px;
+
+    font-size: 12px;
+    animation: employeeWorkFadeIn 0.2s ease;
+}
+
+/* Modal footer */
+
+.employee-work-update-modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 11px;
+
+    padding: 17px 22px;
+
+    background: #071f2e70;
+    border-top: 1px solid #59f2fe30;
+}
+
+.employee-work-update-cancel,
+.employee-work-update-submit {
+    position: relative;
+    overflow: hidden;
+
+    padding: 10px 18px;
+
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 750;
+
+    cursor: pointer;
+    transition: all 0.25s ease;
+}
+
+.employee-work-update-cancel {
+    color: #dcebf1;
+    background: transparent;
+    border: 1px solid #a5bac880;
+}
+
+.employee-work-update-cancel:hover:not(:disabled) {
+    color: #ffffff;
+    background: #ffffff15;
+    border-color: #ffffff;
+
+    transform: translateY(-2px);
+}
+
+.employee-work-update-submit {
+    color: #062432;
+    background: linear-gradient(135deg, #59f2fe, #26c9e0);
+    border: 1px solid #59f2fe;
+
+    box-shadow: 0 4px 13px #59f2fe25;
+}
+
+.employee-work-update-submit:hover:not(:disabled) {
+    background: linear-gradient(135deg, #ffffff, #59f2fe);
+    border-color: #ffffff;
+
+    transform: translateY(-3px);
+    box-shadow: 0 7px 20px #59f2fe45;
+}
+
+.employee-work-update-submit:active:not(:disabled) {
+    transform: scale(0.97);
+}
+
+.employee-work-update-modal button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none;
+}
+
+/* =========================================
+   ANIMATIONS
+========================================= */
+
+@keyframes employeeWorkFadeIn {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes employeeWorkModalIn {
+    from {
+        opacity: 0;
+        transform: translateY(22px) scale(0.97);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+/* =========================================
+   RESPONSIVE
+========================================= */
+
+@media (max-width: 600px) {
+    .employee-task-actions {
+        flex-wrap: wrap;
+    }
+
+    .employee-work-update-modal {
+        max-height: 94vh;
+    }
+
+    .employee-work-update-modal-header,
+    .employee-work-update-modal-footer {
+        padding-left: 15px;
+        padding-right: 15px;
+    }
+
+    .employee-work-update-task-info,
+    .employee-work-update-field {
+        margin-left: 15px;
+        margin-right: 15px;
+    }
+
+    .employee-work-update-modal-footer {
+        flex-direction: column-reverse;
+    }
+
+    .employee-work-update-modal-footer button {
+        width: 100%;
+    }
+}
+
+/* Respect reduced-motion preferences */
+
+@media (prefers-reduced-motion: reduce) {
+    .employee-work-update-overlay,
+    .employee-work-update-modal,
+    .employee-task-actions button,
+    .employee-work-update-open-btn {
+        animation: none !important;
+        transition: none !important;
+    }
+}
+/* =================================
+   TASK STATUS - ROUNDED PILLS
+================================= */
+
+.task-status-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 90px;
+  padding: 7px 15px;
+  border-radius: 30px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.2px;
+  border: 1px solid transparent;
+  white-space: nowrap;
+  transition: all 0.25s ease;
+  cursor: default;
+}
+
+/* Pending */
+.task-status-pending {
+  color: #ffc66d;
+  background: rgba(255, 193, 7, 0.12);
+  border-color: rgba(255, 193, 7, 0.4);
+}
+
+.task-status-pending:hover {
+  background: rgba(255, 193, 7, 0.2);
+  box-shadow: 0 0 12px rgba(255, 193, 7, 0.18);
+  transform: translateY(-2px);
+}
+
+/* In Progress */
+.task-status-progress {
+  color: #55e7f2;
+  background: rgba(0, 220, 240, 0.12);
+  border-color: rgba(0, 220, 240, 0.4);
+}
+
+.task-status-progress:hover {
+  background: rgba(0, 220, 240, 0.2);
+  box-shadow: 0 0 12px rgba(0, 220, 240, 0.2);
+  transform: translateY(-2px);
+}
+
+/* On Hold */
+.task-status-hold {
+  color: #ffad72;
+  background: rgba(255, 140, 70, 0.12);
+  border-color: rgba(255, 140, 70, 0.4);
+}
+
+.task-status-hold:hover {
+  background: rgba(255, 140, 70, 0.2);
+  box-shadow: 0 0 12px rgba(255, 140, 70, 0.18);
+  transform: translateY(-2px);
+}
+
+/* Completed */
+.task-status-completed {
+  color: #63e6a5;
+  background: rgba(40, 210, 130, 0.12);
+  border-color: rgba(40, 210, 130, 0.4);
+}
+
+.task-status-completed:hover {
+  background: rgba(40, 210, 130, 0.2);
+  box-shadow: 0 0 12px rgba(40, 210, 130, 0.18);
+  transform: translateY(-2px);
+}
+
+/* Unknown status */
+.task-status-default {
+  color: #b8c9d8;
+  background: rgba(150, 170, 190, 0.1);
+  border-color: rgba(150, 170, 190, 0.3);
+}
+
+/* ============================================
+   EMPLOYEE TASKS - ALL THREE MRT TABLES
+   Transparent Navy + Cyan Theme
+============================================ */
+
+.employee-tasks-dark-mrt {
+  background: transparent !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(89, 242, 254, 0.18) !important;
+  border-radius: 10px !important;
+  box-shadow: none !important;
+  overflow: hidden !important;
+}
+
+/* Main table and container */
+.employee-tasks-dark-mrt .MuiTableContainer-root,
+.employee-tasks-dark-mrt .MuiTable-root,
+.employee-tasks-dark-mrt .MuiTableBody-root {
+  background: transparent !important;
+}
+
+/* Top toolbar */
+.employee-tasks-dark-mrt .MuiTopToolbar-root,
+.employee-tasks-dark-mrt .MuiToolbar-root {
+  background: transparent !important;
+  color: #ffffff !important;
+}
+
+/* Bottom toolbar and pagination */
+.employee-tasks-dark-mrt .MuiBottomToolbar-root,
+.employee-tasks-dark-mrt .MuiTablePagination-root,
+.employee-tasks-dark-mrt .MuiTablePagination-toolbar,
+.employee-tasks-dark-mrt .MuiTablePagination-spacer {
+  background: transparent !important;
+  color: #ffffff !important;
+}
+
+/* Table headings */
+.employee-tasks-dark-mrt .MuiTableHead-root .MuiTableCell-root {
+  background: rgba(13, 52, 72, 0.65) !important;
+  color: #59f2fe !important;
+  font-weight: 700 !important;
+  border-bottom: 1px solid rgba(89, 242, 254, 0.25) !important;
+  white-space: nowrap;
+}
+
+/* Table body cells */
+.employee-tasks-dark-mrt .MuiTableBody-root .MuiTableCell-root {
+  background: transparent !important;
+  color: #ffffff !important;
+  border-bottom: 1px solid rgba(165, 186, 200, 0.15) !important;
+  transition: background-color 0.25s ease;
+}
+
+/* Row hover */
+.employee-tasks-dark-mrt .MuiTableBody-root .MuiTableRow-root:hover .MuiTableCell-root {
+  background: rgba(30, 100, 125, 0.3) !important;
+  color: #ffffff !important;
+}
+
+/* Search inputs */
+.employee-tasks-dark-mrt .MuiInputBase-root,
+.employee-tasks-dark-mrt .MuiInputBase-input {
+  color: #ffffff !important;
+}
+
+.employee-tasks-dark-mrt input::placeholder {
+  color: #a5bac8 !important;
+  opacity: 1;
+}
+
+/* Search labels */
+.employee-tasks-dark-mrt .MuiFormLabel-root,
+.employee-tasks-dark-mrt .MuiInputLabel-root {
+  color: #a5bac8 !important;
+}
+
+/* Toolbar and sorting icons */
+.employee-tasks-dark-mrt .MuiIconButton-root,
+.employee-tasks-dark-mrt .MuiSvgIcon-root,
+.employee-tasks-dark-mrt .MuiTableSortLabel-root,
+.employee-tasks-dark-mrt .MuiTableSortLabel-icon {
+  color: #59f2fe !important;
+}
+
+/* Pagination text */
+.employee-tasks-dark-mrt .MuiTablePagination-selectLabel,
+.employee-tasks-dark-mrt .MuiTablePagination-displayedRows {
+  color: #ffffff !important;
+}
+
+/* Pagination dropdown */
+.employee-tasks-dark-mrt .MuiSelect-select,
+.employee-tasks-dark-mrt .MuiSelect-icon {
+  color: #59f2fe !important;
+}
+
+/* Toolbar button hover */
+.employee-tasks-dark-mrt .MuiIconButton-root:hover {
+  background: rgba(89, 242, 254, 0.12) !important;
+  border-radius: 8px;
+}
+
+/* Remove white paper background */
+.employee-tasks-dark-mrt.MuiPaper-root {
+  background: transparent !important;
+}
+
+/* Smooth appearance */
+.employee-tasks-dark-mrt {
+  animation: employeeTaskTableEnter 0.4s ease both;
+}
+
+@keyframes employeeTaskTableEnter {
+  from {
+    opacity: 0;
+    transform: translateY(7px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .employee-tasks-dark-mrt {
+    animation: none;
+  }
+}
+
+/* =========================================
+   EMPLOYEE TASKS - DARK MRT THEME
+========================================= */
+
+.employee-tasks-dark-mrt {
+  background: transparent !important;
+  color: #eafaff !important;
+  border: 1px solid rgba(80, 225, 240, 0.22) !important;
+  border-radius: 12px !important;
+  box-shadow: none !important;
+  overflow: hidden !important;
+}
+
+/* Main table paper */
+.employee-tasks-dark-mrt.MuiPaper-root,
+.employee-tasks-dark-mrt .MuiPaper-root {
+  background: #0c293b !important;
+  color: #eafaff !important;
+  box-shadow: none !important;
+}
+
+/* Top toolbar */
+.employee-tasks-dark-mrt .MuiTopToolbar-root,
+.employee-tasks-dark-mrt .MuiToolbar-root {
+  background: #102f42 !important;
+  color: #5cecf3 !important;
+  border-bottom: 1px solid rgba(92, 236, 243, 0.15) !important;
+}
+
+/* Table container */
+.employee-tasks-dark-mrt .MuiTableContainer-root {
+  background: #0c293b !important;
+}
+
+/* Table */
+.employee-tasks-dark-mrt table {
+  background: #0c293b !important;
+}
+
+/* Table header */
+.employee-tasks-dark-mrt .MuiTableHead-root {
+  background: #254b5d !important;
+}
+
+.employee-tasks-dark-mrt .MuiTableHead-root .MuiTableCell-root {
+  background: #254b5d !important;
+  color: #65eaf1 !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  border-bottom: 1px solid rgba(92, 236, 243, 0.25) !important;
+  white-space: nowrap;
+}
+
+/* Table body */
+.employee-tasks-dark-mrt .MuiTableBody-root .MuiTableCell-root {
+  background: #0c293b !important;
+  color: #e2f2f7 !important;
+  font-size: 13px !important;
+  border-bottom: 1px solid rgba(150, 190, 205, 0.12) !important;
+}
+
+/* Row hover */
+.employee-tasks-dark-mrt .MuiTableBody-root .MuiTableRow-root:hover .MuiTableCell-root {
+  background: #174256 !important;
+}
+
+/* Toolbar icons */
+.employee-tasks-dark-mrt .MuiIconButton-root {
+  color: #62e8ef !important;
+}
+
+.employee-tasks-dark-mrt .MuiIconButton-root:hover {
+  background: rgba(92, 236, 243, 0.12) !important;
+}
+
+/* Search and filter inputs */
+.employee-tasks-dark-mrt .MuiInputBase-root,
+.employee-tasks-dark-mrt .MuiInputBase-input {
+  color: #eafaff !important;
+}
+
+.employee-tasks-dark-mrt .MuiInputBase-input::placeholder {
+  color: #a5bdc9 !important;
+  opacity: 1 !important;
+}
+
+.employee-tasks-dark-mrt .MuiInput-underline::before {
+  border-bottom-color: rgba(92, 236, 243, 0.3) !important;
+}
+
+/* Pagination */
+.employee-tasks-dark-mrt .MuiBottomToolbar-root,
+.employee-tasks-dark-mrt .MuiTablePagination-root,
+.employee-tasks-dark-mrt .MuiToolbar-root.MuiTablePagination-toolbar {
+  background: #102f42 !important;
+  color: #b8d3dc !important;
+  border-top: 1px solid rgba(92, 236, 243, 0.15) !important;
+}
+
+.employee-tasks-dark-mrt .MuiTablePagination-select,
+.employee-tasks-dark-mrt .MuiTablePagination-selectIcon,
+.employee-tasks-dark-mrt .MuiTablePagination-displayedRows {
+  color: #b8d3dc !important;
+}
+
+/* Scrollbar */
+.employee-tasks-dark-mrt .MuiTableContainer-root::-webkit-scrollbar {
+  height: 9px;
+  width: 8px;
+}
+
+.employee-tasks-dark-mrt .MuiTableContainer-root::-webkit-scrollbar-track {
+  background: #102f42;
+}
+
+.employee-tasks-dark-mrt .MuiTableContainer-root::-webkit-scrollbar-thumb {
+  background: #66818c;
+  border-radius: 10px;
+}
+
+.employee-tasks-dark-mrt .MuiTableContainer-root::-webkit-scrollbar-thumb:hover {
+  background: #5cecf3;
+}
+
+/* Remove unwanted white backgrounds from MRT internal elements */
+.employee-tasks-dark-mrt .MuiBox-root,
+.employee-tasks-dark-mrt .MuiCollapse-root {
+  background-color: transparent;
+}
+
+.employee-tasks-dark-mrt .MuiSvgIcon-root {
+  color: #62e8ef !important;
+}
+
+/* Reduced visual transitions */
+.employee-tasks-dark-mrt * {
+  transition: background-color 0.2s ease, color 0.2s ease;
+}

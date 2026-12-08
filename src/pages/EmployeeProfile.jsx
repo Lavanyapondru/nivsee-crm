@@ -1,5 +1,6 @@
 
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { MaterialReactTable } from "material-react-table";
 import { api } from "../services/api";
@@ -129,6 +130,29 @@ const calculateWorkingHours = (record) => {
     return `${hours}h ${minutes}m`;
 };
 
+const formatWorkReportTime = (value) => {
+    if (!value) return "--";
+
+    const [hours, minutes] = String(value).split(":");
+    const hour = Number(hours);
+
+    if (Number.isNaN(hour)) return "--";
+
+    const period = hour >= 12 ? "PM" : "AM";
+    const displayHour = hour % 12 || 12;
+
+    return `${displayHour}:${minutes || "00"} ${period}`;
+};
+
+const getWorkReportScreenshotUrl = (path) => {
+    if (!path) return "";
+
+    if (/^https?:\/\//i.test(path)) {
+        return path;
+    }
+
+    return `${API_URL}${path.startsWith("/") ? "" : "/"}${path}`;
+}; 
 
 function EmployeeProfile() {
     const { id } = useParams();
@@ -256,6 +280,26 @@ const filteredEmployeeLeaves = employeeLeaves.filter((leave) =>
             header: "Check Out Time",
         },
         {
+    accessorFn: (row) =>
+        row.checkoutType === "early_checkout"
+            ? "Early Checkout"
+            : row.checkOut
+            ? "Normal"
+            : "--",
+    id: "checkoutType",
+    header: "Checkout Type",
+    size: 150,
+},
+{
+    accessorFn: (row) =>
+        row.checkoutType === "early_checkout"
+            ? row.earlyCheckoutReason || "--"
+            : "--",
+    id: "earlyCheckoutReason",
+    header: "Early Checkout Reason",
+    size: 250,
+},
+        {
             accessorFn: (row) => calculateWorkingHours(row),
             id: "workingHours",
             header: "Total Working Hours",
@@ -290,6 +334,26 @@ const filteredEmployeeLeaves = employeeLeaves.filter((leave) =>
             id: "checkOut",
             header: "Check Out Time",
         },
+        {
+    accessorFn: (row) =>
+        row.checkoutType === "early_checkout"
+            ? "Early Checkout"
+            : row.checkOut
+            ? "Normal"
+            : "--",
+    id: "checkoutType",
+    header: "Checkout Type",
+    size: 150,
+},
+{
+    accessorFn: (row) =>
+        row.checkoutType === "early_checkout"
+            ? row.earlyCheckoutReason || "--"
+            : "--",
+    id: "earlyCheckoutReason",
+    header: "Early Checkout Reason",
+    size: 250,
+},
         {
             accessorFn: (row) => calculateWorkingHours(row),
             id: "workingHours",
@@ -480,8 +544,7 @@ const employeeWorkReportColumns = [
         header: "Hourly Entries",
         Cell: ({ row }) => (
             <span className="work-update-entry-count">
-                {row.original.entries?.length || 0} / 10
-            </span>
+            {row.original.entries?.length || 0} / 9            </span>
         ),
     },
     {
@@ -489,13 +552,14 @@ const employeeWorkReportColumns = [
         header: "Action",
         enableSorting: false,
         Cell: ({ row }) => (
-            <button
-                type="button"
-                className="work-update-view-btn"
-                onClick={() => setSelectedWorkReport(row.original)}
-            >
-                View Work Report
-            </button>
+    <button
+    type="button"
+    className="work-update-view-btn"
+    onClick={() => setSelectedWorkReport(row.original)}
+>
+    <i className="bi bi-eye me-1"></i>
+    View 9 Reports
+</button>
         ),
     },
 ];
@@ -530,8 +594,8 @@ const employeeWorkReportColumns = [
                 setAttendanceLoading(true);
                 setAttendanceError("");
 
-                const records = await api.getEmployeeAttendance(id);
-                
+const records = await api.getEmployeeAttendance(id);
+setAttendanceRecords(records);                
 
                 if (isCurrent) {
                     setAttendanceRecords(records);
@@ -1759,120 +1823,188 @@ const closeScreenshotPreview = () => {
             />
         )}
 
-        {/* Selected daily report details */}
-        {selectedWorkReport && (
-            <div
-                role="presentation"
-                onMouseDown={(event) => {
-                    if (event.target === event.currentTarget) {
-                        setSelectedWorkReport(null);
-                    }
-                }}
-                style={{
-                    position: "fixed", inset: 0, zIndex: 1500,
-                    background: "rgba(3, 12, 22, 0.82)",
-                    display: "flex", alignItems: "center", justifyContent: "center",
-                    padding: "20px",
-                }}
+
+
+{/* Employee Daily Work Report Modal */}
+{selectedWorkReport &&
+    createPortal(
+        <div
+            className="employee-work-report-overlay"
+            onMouseDown={(event) => {
+                if (event.target === event.currentTarget) {
+                    setSelectedWorkReport(null);
+                }
+            }}
+        >
+            <section
+                className="employee-work-report-modal"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="employee-work-report-title"
             >
-                <section
-                    role="dialog"
-                    aria-modal="true"
-                    aria-labelledby="employee-work-report-title"
-                    style={{
-                        width: "min(100%, 900px)", maxHeight: "90vh", overflowY: "auto",
-                        background: "#0d3043", color: "#fff", border: "1px solid #24536a",
-                        borderRadius: "14px", padding: "22px",
-                        boxShadow: "0 20px 60px rgba(0,0,0,.45)",
-                    }}
-                >
-                    <div className="d-flex justify-content-between align-items-start gap-3 mb-3">
-                        <div>
-                            <h5 id="employee-work-report-title" className="mb-1">
-                                Daily Work Report
-                            </h5>
-                            <p className="text-secondary mb-0">
-                                {employee?.name || "Employee"} · {employeeCode}
-                            </p>
-                        </div>
-                        <button
-                            type="button"
-                            className="btn btn-outline-info btn-sm"
-                            onClick={() => setSelectedWorkReport(null)}
-                        >
-                            Close
-                        </button>
+                {/* Header */}
+                <header className="employee-work-report-header">
+                    <div>
+                        <span className="employee-work-report-eyebrow">
+                            EMPLOYEE REPORT
+                        </span>
+
+                        <h5 id="employee-work-report-title">
+                            Daily Work Report
+                        </h5>
+
+                        <p>
+                            {employee?.name || "Employee"} · {employeeCode}
+                        </p>
                     </div>
 
-                    <div className="row g-3 mb-4">
-                        <div className="col-sm-4">
-                            <small className="text-secondary d-block">Report Date</small>
-                            <strong>{formatDate(selectedWorkReport.report_date)}</strong>
-                        </div>
-                        <div className="col-sm-4">
-                            <small className="text-secondary d-block">Submitted At</small>
-                            <strong>
-                                {selectedWorkReport.submitted_at
-                                    ? new Date(selectedWorkReport.submitted_at).toLocaleString("en-IN")
-                                    : "--"}
-                            </strong>
-                        </div>
-                        <div className="col-sm-4">
-                            <small className="text-secondary d-block">Hourly Entries</small>
-                            <strong>{selectedWorkReport.entries?.length || 0} / 10</strong>
-                        </div>
+                    <button
+                        type="button"
+                        className="employee-work-report-close"
+                        onClick={() => setSelectedWorkReport(null)}
+                        aria-label="Close report"
+                    >
+                        <i className="bi bi-x-lg"></i>
+                    </button>
+                </header>
+
+                {/* Report summary */}
+                <div className="employee-work-report-meta">
+                    <div>
+                        <small>Report Date</small>
+                        <strong>
+                            {formatDate(selectedWorkReport.report_date)}
+                        </strong>
                     </div>
 
-                    <div className="d-flex flex-column gap-2">
-                        {Array.from({ length: 10 }, (_, index) => {
-                            const startHour = index + 10;
-                            const entry = (selectedWorkReport.entries || []).find((item) => {
-                                const hour = Number(String(item.start_time || "").slice(0, 2));
-                                return hour === startHour;
-                            });
-                            const screenshot = entry?.screenshot
-                                ? (/^https?:\/\//i.test(entry.screenshot)
+                    <div>
+                        <small>Submitted At</small>
+                        <strong>
+                            {selectedWorkReport.submitted_at
+                                ? new Date(
+                                    selectedWorkReport.submitted_at
+                                ).toLocaleString("en-IN")
+                                : "--"}
+                        </strong>
+                    </div>
+
+                    <div>
+                        <small>Department</small>
+                        <strong>
+                            {selectedWorkReport.department ||
+                                employee?.department || "--"}
+                        </strong>
+                    </div>
+
+                    <div>
+                        <small>Designation</small>
+                        <strong>
+                            {selectedWorkReport.designation ||
+                                employee?.designation || "--"}
+                        </strong>
+                    </div>
+                </div>
+
+                {/* Hourly details */}
+                <main className="employee-work-report-body">
+                    <h6>Hourly Work Details</h6>
+
+                      {Array.from({ length: 9 }, (_, index) => {                        
+                        const startHour = index + 10;
+
+                        const entry = (
+                            selectedWorkReport.entries || []
+                        ).find((item) => {
+                            const hour = Number(
+                                String(item.start_time || "").slice(0, 2)
+                            );
+
+                            return hour === startHour;
+                        });
+
+                        const screenshot = entry?.screenshot
+                            ? (
+                                /^https?:\/\//i.test(entry.screenshot)
                                     ? entry.screenshot
-                                    : `${API_URL}${entry.screenshot.startsWith("/") ? "" : "/"}${entry.screenshot}`)
-                                : "";
-                            const label = `${startHour > 12 ? startHour - 12 : startHour}:00 ${startHour >= 12 ? "PM" : "AM"} - ${startHour + 1 > 12 ? startHour + 1 - 12 : startHour + 1}:00 ${startHour + 1 >= 12 ? "PM" : "AM"}`;
+                                    : `${API_URL}${
+                                        entry.screenshot.startsWith("/")
+                                            ? ""
+                                            : "/"
+                                    }${entry.screenshot}`
+                            )
+                            : "";
 
-                            return (
-                                <div
-                                    key={entry?.id || startHour}
-                                    style={{
-                                        display: "grid", gridTemplateColumns: "150px minmax(0,1fr) auto",
-                                        gap: "12px", alignItems: "center", padding: "13px",
-                                        border: index === 9 ? "1px dashed rgba(72,217,238,.55)" : "1px solid #24536a",
-                                        borderRadius: "9px", background: "#12394d",
-                                    }}
-                                >
-                                    <div>
-                                        <strong>{label}</strong>
-                                        {index === 9 && <small className="d-block text-info">Optional</small>}
-                                    </div>
-                                    <div style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
-                                        {entry?.description || "No description submitted."}
-                                    </div>
+                        const formatHour = (hour) => {
+                            const displayHour = hour % 12 || 12;
+                            const period = hour >= 12 ? "PM" : "AM";
+
+                            return `${displayHour}:00 ${period}`;
+                        };
+
+                        return (
+                            <article
+                                className="employee-work-report-row"
+                                key={entry?.id || startHour}
+                            >
+                                <div className="employee-work-report-time">
+                                    <strong>{formatHour(startHour)}</strong>
+
+                                    <small>
+                                        to {formatHour(startHour + 1)}
+                                    </small>
+
+                                    {index === 9 && (
+                                        <span className="employee-work-report-optional">
+                                            Optional
+                                        </span>
+                                    )}
+                                </div>
+
+                                <div className="employee-work-report-description">
+                                    {entry?.description ||
+                                        "No description submitted."}
+                                </div>
+
+                                <div className="employee-work-report-action">
                                     {screenshot ? (
                                         <a
                                             href={screenshot}
                                             target="_blank"
                                             rel="noopener noreferrer"
-                                            className="btn btn-outline-info btn-sm"
+                                            className="employee-work-report-screenshot-btn"
                                         >
+                                            <i className="bi bi-image"></i>
                                             View Screenshot
                                         </a>
                                     ) : (
-                                        <small className="text-secondary">No screenshot</small>
+                                        <span className="employee-work-report-no-image">
+                                            No screenshot
+                                        </span>
                                     )}
                                 </div>
-                            );
-                        })}
-                    </div>
-                </section>
-            </div>
-        )}
+                            </article>
+                        );
+                    })}
+                </main>
+
+                {/* Footer */}
+                <footer className="employee-work-report-footer">
+                    <span>
+                     {selectedWorkReport.entries?.length || 0} of 9 hourly entries
+                    </span>
+
+                    <button
+                        type="button"
+                        onClick={() => setSelectedWorkReport(null)}
+                    >
+                        Close Report
+                    </button>
+                </footer>
+            </section>
+        </div>,
+        document.body
+    )}
+
 
     </div>
 ) : activeTab === "Leaves" ? (

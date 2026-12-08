@@ -19,6 +19,9 @@ import {
 import EmployeeNotifications from "../components/EmployeeNotifications";
 import { subscribeToNewNotifications } from "../services/notificationSocket";
 import EmployeeWorkUpdates from "../components/EmployeeWorkUpdates";
+import Swal from "sweetalert2";
+
+
 /* ---------- Constants & storage helpers ---------- */
 const SESSION_KEY = "nivsee_employee_session";
 const WORK_MS = 8 * 60 * 60 * 1000; // 8 hours of actual working time
@@ -203,6 +206,15 @@ const [report, setReport] = useState(EMPTY_REPORT);
 const [errors, setErrors] = useState({});
 const [toast, setToast] = useState(null);
 const [activeModule, setActiveModule] = useState("Dashboard");
+// Change Password form state
+const [passwordForm, setPasswordForm] = useState({
+    currentPassword: "",
+    newPassword: "",
+    confirmPassword: ""
+});
+
+const [passwordLoading, setPasswordLoading] = useState(false);
+const [showPasswords, setShowPasswords] = useState(false);
 const [employeeProfile, setEmployeeProfile] = useState(null);
 const [profileLoading, setProfileLoading] = useState(true);
 const [notificationUnreadCount, setNotificationUnreadCount] = useState(0);
@@ -441,6 +453,94 @@ const updateToday = async (updates) => {
     setTimeout(() => setToast(null), 3200);
   };
 
+
+const handlePasswordFieldChange = (e) => {
+    const { name, value } = e.target;
+
+    setPasswordForm((previous) => ({
+        ...previous,
+        [name]: value
+    }));
+};
+
+const handleChangePassword = async (e) => {
+    e.preventDefault();
+
+    const {
+        currentPassword,
+        newPassword,
+        confirmPassword
+    } = passwordForm;
+
+    // Frontend validation
+    if (!currentPassword || !newPassword || !confirmPassword) {
+        showToast("warn", "Please fill in all password fields.");
+        return;
+    }
+
+    if (newPassword.length < 8) {
+        showToast(
+            "warn",
+            "New password must contain at least 8 characters."
+        );
+        return;
+    }
+
+    if (newPassword !== confirmPassword) {
+        showToast(
+            "warn",
+            "New password and confirm password do not match."
+        );
+        return;
+    }
+
+    if (currentPassword === newPassword) {
+        showToast(
+            "warn",
+            "New password must be different from current password."
+        );
+        return;
+    }
+
+    try {
+        setPasswordLoading(true);
+
+        const response = await api.changeEmployeePassword({
+            currentPassword,
+            newPassword,
+            confirmPassword
+        });
+
+        // Clear form after successful password update
+        setPasswordForm({
+            currentPassword: "",
+            newPassword: "",
+            confirmPassword: ""
+        });
+
+        setShowPasswords(false);
+
+        showToast(
+            "ok",
+            response.emailSent
+                ? "Password updated successfully. Confirmation email sent."
+                : "Password updated successfully. Email notification could not be sent."
+        );
+
+    } catch (error) {
+        console.error("Change Password Error:", error);
+
+        showToast(
+            "warn",
+            error.message || "Unable to change password."
+        );
+
+    } finally {
+        setPasswordLoading(false);
+    }
+};
+
+
   /* ---------- Derived state ---------- */
 /* ---------- Derived state ---------- */
 const checkInTimestamp = Number(todayRecord?.checkIn);
@@ -454,13 +554,11 @@ const checkedOut = !!todayRecord?.checkOut;
 const workUpdateSubmitted = Boolean(workUpdateReport);
 
 const canCheckIn =
-  workUpdateSubmitted &&
   !checkedIn &&
-  !attendanceLoading &&
-  !workUpdateLoading;
+  !attendanceLoading;
 const openBreak = todayRecord?.breaks?.find((b) => !b.end);
-const reportSubmitted = !!todayRecord?.reportSubmitted;
-
+// The new hourly Work Updates report is the only required work report.
+const reportSubmitted = workUpdateSubmitted;
 const status = !checkedIn
   ? "Not Checked In"
   : checkedOut
@@ -512,28 +610,24 @@ const ringSegments = buildRingSegments(
 
   /* ---------- Actions ---------- */
 
+
 const handleCheckIn = async () => {
-  // Require today's Work Updates before Check-In
-  if (!workUpdateSubmitted) {
-    showToast(
-      "warn",
-      "Please submit today's hourly Work Updates before checking in."
-    );
-
-    setActiveModule("Work Updates");
-    return;
-  }
-
-  // Prevent check-in while data is loading or if already checked in
-  if (attendanceLoading || workUpdateLoading || checkedIn) {
-    return;
-  }
+  // Do not allow multiple check-ins on the same day.
+  if (attendanceLoading || checkedIn) return;
 
   try {
     const latest = await api.getAttendance(employeeId);
 
-    // Prevent multiple check-ins on the same day
-    if (latest.some((r) => r.date === dateKey())) {
+    const currentDate = dateKey();
+
+    // Check only today's attendance.
+    const existingTodayRecord = latest.find(
+      (record) =>
+        record.date === currentDate &&
+        record.employeeId === employeeId
+    );
+
+    if (existingTodayRecord) {
       setRecords(latest);
       showToast("warn", "You have already checked in today.");
       return;
@@ -545,17 +639,14 @@ const handleCheckIn = async () => {
       employeeId,
       employeeCode: session.employeeCode || "",
       employeeName: session.name || "",
-      date: dateKey(ts),
-
+      date: currentDate,
       checkIn: ts,
       checkInTime: formatTimeForStorage(ts),
-
       checkOut: null,
       checkOutTime: null,
-
       breaks: [],
       report: null,
-      reportSubmitted: false
+      reportSubmitted: false,
     });
 
     setRecords((previous) => [...previous, newRecord]);
@@ -567,10 +658,13 @@ const handleCheckIn = async () => {
 
   } catch (error) {
     console.error("Check-in error:", error);
-    showToast("warn", error.message || "Unable to save check-in. Please try again.");
+    showToast(
+      "warn",
+      error.message || "Unable to save check-in. Please try again."
+    );
   }
 };
- 
+
 
 const handleBreak = async () => {
   if (!checkedIn || checkedOut) return;
@@ -657,40 +751,105 @@ const handleSubmitReport = async (ev) => {
 
 
 const handleCheckOut = async () => {
-  if (!checkedIn || checkedOut) return;
-
-  if (!todayRecord?.reportSubmitted) {
-    showToast(
-      "warn",
-      "Submit today's work report before checking out."
-    );
-
-    setActiveModule("Work Updates");
-    return;
-  }
+  if (!checkedIn || checkedOut || !hasValidCheckIn) return;
 
   const ts = Date.now();
+  const elapsedTime = ts - checkInTimestamp;
+  const isEarlyCheckout = elapsedTime < SHIFT_MS;
+
+  let earlyCheckoutReason = "";
+
+  // Ask for a reason only when checkout is before the 9-hour window.
+  if (isEarlyCheckout) {
+    const result = await Swal.fire({
+      title: "Request Early Checkout",
+      text: "You have not completed your 9-hour attendance window. Please provide a reason.",
+      input: "textarea",
+      inputPlaceholder: "Enter your reason for early checkout...",
+      inputAttributes: {
+        "aria-label": "Reason for early checkout"
+      },
+      showCloseButton: true,
+closeButtonHtml: '<span aria-hidden="true">&times;</span>',
+showCancelButton: true,
+
+confirmButtonText: "Confirm Early Checkout",
+cancelButtonText: "Continue Working",
+
+buttonsStyling: false,
+
+customClass: {
+  popup: "nivsee-early-checkout-popup",
+  title: "nivsee-early-checkout-title",
+  htmlContainer: "nivsee-early-checkout-content",
+  input: "nivsee-early-checkout-input",
+  actions: "nivsee-early-checkout-actions",
+  confirmButton: "nivsee-early-checkout-confirm",
+  cancelButton: "nivsee-early-checkout-cancel",
+  closeButton: "nivsee-early-checkout-close",
+},
+
+showClass: {
+  popup: "nivsee-swal-show",
+},
+
+hideClass: {
+  popup: "nivsee-swal-hide",
+},
+      showCancelButton: true,
+      confirmButtonText: "Confirm Early Checkout",
+      cancelButtonText: "Continue Working",
+      confirmButtonColor: "#0EA5E9",
+      background: "#08202F",
+      color: "#E8F5FA",
+      inputValidator: (value) => {
+        if (!value || !value.trim()) {
+          return "Please enter a reason before checking out.";
+        }
+
+        if (value.trim().length < 5) {
+          return "Please enter a little more detail.";
+        }
+
+        return null;
+      }
+    });
+
+    if (!result.isConfirmed) return;
+
+    earlyCheckoutReason = result.value.trim();
+  }
 
   try {
-    const updatedBreaks = (todayRecord.breaks || []).map((b) =>
-      b.end ? b : { ...b, end: ts }
-    );
-await updateToday({
-  checkOut: ts,
-  checkOutTime: formatTimeForStorage(ts),
-  breaks: updatedBreaks
-});
+    // Backend closes any active break and saves checkout details.
+    await updateToday({
+      checkOut: ts,
+      earlyCheckoutReason
+    });
 
-    showToast(
-      "ok",
-      `Checked out at ${formatTime(ts)}. Great work today!`
-    );
+    await Swal.fire({
+      icon: "success",
+      title: isEarlyCheckout
+        ? "Early Checkout Completed"
+        : "Checked Out Successfully",
+      text: isEarlyCheckout
+        ? "Your early checkout reason has been saved."
+        : "Your 9-hour attendance window is complete.",
+      confirmButtonColor: "#0EA5E9",
+      background: "#08202F",
+      color: "#E8F5FA"
+    });
 
   } catch (error) {
     console.error("Check-out error:", error);
-    showToast("warn", "Unable to save check-out. Please try again.");
+
+    showToast(
+      "warn",
+      error.message || "Unable to save check-out. Please try again."
+    );
   }
 };
+
 const handleLogout = () => {
   // Disconnect the employee notification socket
   disconnectNotificationSocket();
@@ -1013,30 +1172,14 @@ const ringR = 92;
           9-hour target completed (+{formatDuration(overtime)} extra)
         </div>
       )}
-{!checkedIn && !workUpdateSubmitted && !workUpdateLoading && (
-  <div className="emp-note warn">
-    <Lock size={16} />
-    Submit all nine hourly Work Updates to unlock Check In.
-    <button
-      type="button"
-      onClick={() => setActiveModule("Work Updates")}
-    >
-      Go to Work Updates
-    </button>
-  </div>
-)}
+
       {/* Actions */}
       <div className="emp-actions">
-        <button
+   <button
   type="button"
   className="emp-btn in"
   onClick={handleCheckIn}
   disabled={!canCheckIn}
-  title={
-    !workUpdateSubmitted
-      ? "Submit today's Work Updates before checking in"
-      : ""
-  }
 >
   <LogIn size={18} /> Check In
 </button>
@@ -1057,27 +1200,22 @@ const ringR = 92;
           )}
         </button>
 
-        <button
-          type="button"
-          className="emp-btn out"
-          onClick={handleCheckOut}
-          disabled={!checkedIn || checkedOut || !reportSubmitted}
-          title={
-            checkedIn && !checkedOut && !reportSubmitted
-              ? "Submit the daily work report first"
-              : ""
-          }
-        >
-          <LogOut size={18} /> Check Out
-        </button>
+       <button
+  type="button"
+  className="emp-btn out"
+  onClick={handleCheckOut}
+  disabled={!checkedIn || checkedOut || !hasValidCheckIn}
+>
+  <LogOut size={18} /> Check Out
+</button>
       </div>
 
-      {checkedIn && !checkedOut && !reportSubmitted && (
+      {/* {checkedIn && !checkedOut && !reportSubmitted && (
         <div className="emp-note warn">
           <Lock size={16} />
           Check Out unlocks after you submit today's work report.
         </div>
-      )}
+      )} */}
 
       {checkedIn && checkedOut && (
         <div className="emp-note ok">
@@ -1192,6 +1330,32 @@ const ringR = 92;
               id: "checkOut",
               header: "Check-Out",
             },
+
+{
+  accessorFn: (row) => {
+    if (row.checkoutType === "early_checkout") {
+      return "Early Checkout";
+    }
+
+    if (row.checkoutType === "normal") {
+      return "Normal";
+    }
+
+    return row.checkOut ? "Normal" : "--";
+  },
+  id: "checkoutType",
+  header: "Checkout Type",
+},
+{
+  accessorFn: (row) =>
+    row.checkoutType === "early_checkout"
+      ? row.earlyCheckoutReason || "Reason not provided"
+      : "--",
+  id: "earlyCheckoutReason",
+  header: "Early Checkout Reason",
+  size: 250,
+},
+
  {
   accessorFn: (row) => {
     const endTime =
@@ -1610,14 +1774,138 @@ const ringR = 92;
             </div>
           )} */}
 
-          {activeModule === "Change Password" && (
-            <div className="emp-card emp-placeholder">
-              <span className="emp-placeholder-icon"><Lock size={30} /></span>
-              <h3>Change Password</h3>
-              <p>Password updates are not connected yet. This section is a placeholder so the menu is ready for the password API and validation.</p>
-              <span className="emp-coming-soon">Module setup pending</span>
+         
+{activeModule === "Change Password" && (
+    <motion.div
+        className="emp-module-content"
+        initial={{ opacity: 0, y: 14 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.35 }}
+    >
+        <div className="emp-card change-password-card">
+
+            <div className="change-password-heading">
+                <div className="change-password-icon">
+                    <Lock size={25} />
+                </div>
+
+                <div>
+                    <h4>Change Password</h4>
+                    <p>
+                        Update your account password securely.
+                    </p>
+                </div>
             </div>
-          )}
+
+            <form onSubmit={handleChangePassword}>
+
+                {/* Current Password */}
+                <div className="change-password-field">
+                    <label htmlFor="currentPassword">
+                        Current Password
+                    </label>
+
+                    <input
+                        id="currentPassword"
+                        type={showPasswords ? "text" : "password"}
+                        name="currentPassword"
+                        value={passwordForm.currentPassword}
+                        onChange={handlePasswordFieldChange}
+                        placeholder="Enter current password"
+                        autoComplete="current-password"
+                        required
+                        disabled={passwordLoading}
+                    />
+                </div>
+
+                {/* New Password */}
+                <div className="change-password-field">
+                    <label htmlFor="newPassword">
+                        New Password
+                    </label>
+
+                    <input
+                        id="newPassword"
+                        type={showPasswords ? "text" : "password"}
+                        name="newPassword"
+                        value={passwordForm.newPassword}
+                        onChange={handlePasswordFieldChange}
+                        placeholder="Enter new password"
+                        autoComplete="new-password"
+                        minLength={8}
+                        required
+                        disabled={passwordLoading}
+                    />
+                </div>
+
+                {/* Confirm Password */}
+                <div className="change-password-field">
+                    <label htmlFor="confirmPassword">
+                        Confirm New Password
+                    </label>
+
+                    <input
+                        id="confirmPassword"
+                        type={showPasswords ? "text" : "password"}
+                        name="confirmPassword"
+                        value={passwordForm.confirmPassword}
+                        onChange={handlePasswordFieldChange}
+                        placeholder="Confirm new password"
+                        autoComplete="new-password"
+                        minLength={8}
+                        required
+                        disabled={passwordLoading}
+                    />
+                </div>
+
+                {/* Show Password */}
+                <div className="change-password-show">
+                    <input
+                        id="showPasswords"
+                        type="checkbox"
+                        checked={showPasswords}
+                        onChange={(e) =>
+                            setShowPasswords(e.target.checked)
+                        }
+                    />
+
+                    <label htmlFor="showPasswords">
+                        Show passwords
+                    </label>
+                </div>
+
+                <div className="change-password-info">
+                    <Lock size={16} />
+
+                    <span>
+                        Your new password must contain at least
+                        8 characters.
+                    </span>
+                </div>
+
+                <button
+                    type="submit"
+                    className="change-password-submit"
+                    disabled={passwordLoading}
+                >
+                    {passwordLoading ? (
+                        <>
+                            <span className="spinner-border spinner-border-sm" />
+                            Updating Password...
+                        </>
+                    ) : (
+                        <>
+                            <Lock size={17} />
+                            Update Password
+                        </>
+                    )}
+                </button>
+
+            </form>
+        </div>
+    </motion.div>
+)}
+
         </main>
       </div>
 

@@ -78,73 +78,185 @@ const getScreenshotUrl = (path) => {
 };
 
 function AdminDailyWorkReports() {
-  const today = getLocalDateKey();
+const today = getLocalDateKey();
 
-  const [reports, setReports] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
-  const [error, setError] = useState("");
+const [reports, setReports] = useState([]);
+const [totalEmployees, setTotalEmployees] = useState(0);
+const [workingEmployeeIds, setWorkingEmployeeIds] = useState([]);
 
-  const [fromDate, setFromDate] = useState(today);
-  const [toDate, setToDate] = useState(today);
-  const [employeeSearch, setEmployeeSearch] = useState("");
+const [loading, setLoading] = useState(true);
+const [refreshing, setRefreshing] = useState(false);
+const [error, setError] = useState("");
 
-  const [selectedReport, setSelectedReport] = useState(null);
-//   const [selectedScreenshot, setSelectedScreenshot] = useState("");
+const [historyFromDate, setHistoryFromDate] = useState("");
+const [historyToDate, setHistoryToDate] = useState("");
+const [employeeSearch, setEmployeeSearch] = useState("");
 
-  const loadReports = useCallback(async (showRefresh = false) => {
-    try {
-      if (showRefresh) {
-        setRefreshing(true);
-      } else {
-        setLoading(true);
-      }
+const [selectedReport, setSelectedReport] = useState(null);
 
-      setError("");
-
-      const response = await api.getAllWorkUpdates({
-        fromDate: fromDate || undefined,
-        toDate: toDate || undefined,
-      });
-
-      setReports(Array.isArray(response.data) ? response.data : []);
-    } catch (err) {
-      console.error("Admin Work Updates Error:", err);
-      setError(err.message || "Unable to load work updates.");
-      setReports([]);
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
+const loadReports = useCallback(async (showRefresh = false) => {
+  try {
+    if (showRefresh) {
+      setRefreshing(true);
+    } else {
+      setLoading(true);
     }
-  }, [fromDate, toDate]);
 
+    setError("");
+
+    const [employeeData, attendanceData, reportResponse] =
+      await Promise.all([
+        api.getAllEmployees(),
+        api.getAllAttendance(),
+        api.getAllWorkUpdates(),
+      ]);
+
+    setTotalEmployees(
+      Array.isArray(employeeData) ? employeeData.length : 0
+    );
+
+    const attendance = Array.isArray(attendanceData)
+      ? attendanceData
+      : [];
+
+    // Employees who checked in today
+    const workingIds = [
+      ...new Set(
+        attendance
+          .filter((record) => {
+            const attendanceDate = String(
+              record.date ||
+              record.attendance_date ||
+              record.attendanceDate ||
+              ""
+            ).slice(0, 10);
+
+            const checkIn =
+              record.checkIn ||
+              record.check_in ||
+              record.check_in_time;
+
+            return attendanceDate === today && Boolean(checkIn);
+          })
+          .map((record) =>
+            String(
+              record.employee_id ||
+              record.employeeId ||
+              record.employeeRecordId ||
+              ""
+            )
+          )
+          .filter(Boolean)
+      ),
+    ];
+
+    setWorkingEmployeeIds(workingIds);
+
+    const reportData = Array.isArray(reportResponse.data)
+      ? reportResponse.data
+      : [];
+
+    setReports(reportData);
+  } catch (err) {
+    console.error("Admin Work Updates Error:", err);
+    setError(err.message || "Unable to load work updates.");
+    setReports([]);
+    setWorkingEmployeeIds([]);
+  } finally {
+    setLoading(false);
+    setRefreshing(false);
+  }
+}, [today]);
+
+useEffect(() => {
+  loadReports();
+}, [loadReports]);
   useEffect(() => {
     loadReports();
   }, [loadReports]);
 
-  const filteredReports = useMemo(() => {
-    const search = employeeSearch.trim().toLowerCase();
-
-    if (!search) return reports;
-
-    return reports.filter((report) => {
-      const searchableValues = [
-        report.employeeName,
-        report.employeeCode,
-        report.employeeEmail,
-        report.department,
-        report.designation,
-      ];
-
-      return searchableValues.some((value) =>
-        String(value || "").toLowerCase().includes(search)
-      );
-    });
-  }, [reports, employeeSearch]);
-
-  const todayReports = reports.filter(
-    (report) => String(report.report_date).slice(0, 10) === today
+  const todayReports = useMemo(() => {
+  return reports.filter(
+    (report) =>
+      String(report.report_date).slice(0, 10) === today
   );
+}, [reports, today]);
+
+const previousReports = useMemo(() => {
+  return reports.filter((report) => {
+    const reportDate = String(report.report_date).slice(0, 10);
+
+    // Exclude today's reports from previous history
+    if (reportDate >= today) return false;
+
+    if (historyFromDate && reportDate < historyFromDate) {
+      return false;
+    }
+
+    if (historyToDate && reportDate > historyToDate) {
+      return false;
+    }
+
+    return true;
+  });
+}, [reports, today, historyFromDate, historyToDate]);
+
+const searchedTodayReports = useMemo(() => {
+  const search = employeeSearch.trim().toLowerCase();
+
+  if (!search) return todayReports;
+
+  return todayReports.filter((report) =>
+    [
+      report.employeeName,
+      report.employeeCode,
+      report.employeeEmail,
+      report.department,
+      report.designation,
+    ].some((value) =>
+      String(value || "").toLowerCase().includes(search)
+    )
+  );
+}, [todayReports, employeeSearch]);
+
+const searchedPreviousReports = useMemo(() => {
+  const search = employeeSearch.trim().toLowerCase();
+
+  if (!search) return previousReports;
+
+  return previousReports.filter((report) =>
+    [
+      report.employeeName,
+      report.employeeCode,
+      report.employeeEmail,
+      report.department,
+      report.designation,
+    ].some((value) =>
+      String(value || "").toLowerCase().includes(search)
+    )
+  );
+}, [previousReports, employeeSearch]);
+
+const submittedEmployeeIds = new Set(
+  todayReports
+    .map((report) => String(report.employee_id))
+    .filter(Boolean)
+);
+
+const submittedEmployeeCount = submittedEmployeeIds.size;
+
+const workingEmployeeCount = workingEmployeeIds.length;
+
+const pendingEmployeeReports = Math.max(
+  workingEmployeeCount - submittedEmployeeCount,
+  0
+);
+
+const clearHistoryFilters = () => {
+  setHistoryFromDate("");
+  setHistoryToDate("");
+  setEmployeeSearch("");
+};
 
   const uniqueEmployees = new Set(
     reports.map((report) => String(report.employee_id))
@@ -236,6 +348,93 @@ Cell: ({ row }) => {
     []
   );
 
+  
+const renderReportsTable = (data, emptyMessage) => (
+  <MaterialReactTable
+    columns={columns}
+    data={data}
+    enableColumnFilters
+    enableGlobalFilter
+    enableSorting
+    enablePagination
+    initialState={{
+      pagination: {
+        pageIndex: 0,
+        pageSize: 10,
+      },
+      density: "comfortable",
+    }}
+    muiTablePaperProps={{
+      className: "admin-mrt-paper work-update-mrt",
+      elevation: 0,
+    }}
+    muiTopToolbarProps={{
+      sx: {
+        backgroundColor: "var(--navy-light)",
+        color: "var(--white)",
+        "& .MuiIconButton-root, & .MuiSvgIcon-root": {
+          color: "var(--cyan)",
+        },
+        "& .MuiInputBase-root": {
+          color: "var(--white)",
+        },
+        "& .MuiFormLabel-root": {
+          color: "var(--muted)",
+        },
+      },
+    }}
+    muiBottomToolbarProps={{
+      sx: {
+        backgroundColor: "var(--navy-light)",
+        color: "var(--white)",
+        "& .MuiIconButton-root, & .MuiSvgIcon-root": {
+          color: "var(--cyan)",
+        },
+        "& .MuiTablePagination-root, & .MuiTablePagination-selectLabel, & .MuiTablePagination-displayedRows": {
+          color: "var(--white)",
+        },
+        "& .MuiSelect-icon": {
+          color: "var(--cyan)",
+        },
+      },
+    }}
+    muiTableHeadCellProps={{
+      sx: {
+        backgroundColor: "var(--navy)",
+        color: "var(--cyan)",
+        borderBottom: "1px solid var(--teal)",
+        fontWeight: 700,
+        fontSize: "12px",
+        whiteSpace: "nowrap",
+      },
+    }}
+    muiTableBodyCellProps={{
+      sx: {
+        backgroundColor: "var(--navy-light)",
+        color: "var(--white)",
+        borderBottom: "1px solid rgba(165, 186, 200, 0.15)",
+        fontSize: "13px",
+      },
+    }}
+    muiTableBodyRowProps={{
+      sx: {
+        transition: "background-color 0.25s ease",
+        "&:hover td": {
+          backgroundColor: "var(--teal)",
+          color: "var(--white)",
+        },
+      },
+    }}
+    renderEmptyRowsFallback={() => (
+      <div className="work-update-empty">
+        <FileText size={32} />
+        <h6>{emptyMessage}</h6>
+        <p>No employee reports match the selected filters.</p>
+      </div>
+    )}
+  />
+);
+
   const clearFilters = () => {
     setFromDate(today);
     setToDate(today);
@@ -269,122 +468,159 @@ Cell: ({ row }) => {
       </div>
 
       {/* Summary cards */}
-      <div className="row g-3 mb-4">
+<div className="row g-3 mb-4">
 
-        <div className="col-12 col-md-4">
-          <div className="admin-card work-update-stat-card">
-            <div className="work-update-stat-icon">
-              <FileText size={21} />
-            </div>
-            <div>
-              <p>Total Reports</p>
-              <h3>{reports.length}</h3>
-              <small>Within selected date range</small>
-            </div>
-          </div>
-        </div>
+  <div className="col-12 col-sm-6 col-xl-3">
+    <div className="admin-card work-update-stat-card">
+      <div className="work-update-stat-icon">
+        <Users size={21} />
+      </div>
+      <div>
+        <p>Total Employees</p>
+        <h3>{totalEmployees}</h3>
+        <small>Registered employees</small>
+      </div>
+    </div>
+  </div>
 
-        <div className="col-12 col-md-4">
-          <div className="admin-card work-update-stat-card">
-            <div className="work-update-stat-icon">
-              <CheckCircle2 size={21} />
-            </div>
-            <div>
-              <p>Today's Submissions</p>
-              <h3>{todayReports.length}</h3>
-              <small>Reports submitted today</small>
-            </div>
-          </div>
-        </div>
+  <div className="col-12 col-sm-6 col-xl-3">
+    <div className="admin-card work-update-stat-card">
+      <div className="work-update-stat-icon">
+        <Users size={21} />
+      </div>
+      <div>
+        <p>Total Working Employees</p>
+        <h3>{workingEmployeeCount}</h3>
+        <small>Employees checked in today</small>
+      </div>
+    </div>
+  </div>
 
-        <div className="col-12 col-md-4">
-          <div className="admin-card work-update-stat-card">
-            <div className="work-update-stat-icon">
-              <Users size={21} />
-            </div>
-            <div>
-              <p>Employees Submitted Today</p>
-              <h3>{todayUniqueEmployees.size}</h3>
-              <small>Unique employees</small>
-            </div>
-          </div>
-        </div>
+  <div className="col-12 col-sm-6 col-xl-3">
+    <div className="admin-card work-update-stat-card">
+      <div className="work-update-stat-icon">
+        <CheckCircle2 size={21} />
+      </div>
+      <div>
+        <p>Submitted Reports</p>
+        <h3>{submittedEmployeeCount}</h3>
+        <small>Employees submitted today</small>
+      </div>
+    </div>
+  </div>
 
+  <div className="col-12 col-sm-6 col-xl-3">
+    <div className="admin-card work-update-stat-card">
+      <div className="work-update-stat-icon">
+        <FileText size={21} />
+      </div>
+      <div>
+        <p>Pending Reports</p>
+        <h3>{pendingEmployeeReports}</h3>
+        <small>Employees yet to submit</small>
+      </div>
+    </div>
+  </div>
+
+</div>
+   {/* Today's Work Reports */}
+<div className="admin-card work-update-table-card work-update-section-card mb-4">
+
+  <div className="work-update-table-heading">
+    <div>
+      <h5>Today's Work Reports</h5>
+      {/* <p>Employee-wise work reports submitted today</p> */}
+    </div>
+
+    <span className="work-update-total-badge">
+      {todayReports.length} Reports
+    </span>
+  </div>
+
+  {loading ? (
+    <div className="work-update-loading">
+      <div className="spinner-border" role="status" />
+      <p>Loading today's work reports...</p>
+    </div>
+  ) : (
+    renderReportsTable(
+      searchedTodayReports,
+      "No Today's Work Reports Found"
+    )
+  )}
+</div>
+
+{/* Previous Work Reports History */}
+<div className="admin-card work-update-table-card work-update-section-card">
+
+  <div className="work-update-history-header">
+
+    {/* Left side: Title and report count */}
+    <div className="work-update-history-title">
+      <h5>Previous Work Reports History</h5>
+      <p>Review previously submitted employee work reports</p>
+
+      <span className="work-update-total-badge">
+        {previousReports.length} Total Reports
+      </span>
+    </div>
+
+    {/* Right side: Date filters */}
+    <div className="work-update-history-filters">
+
+      <div className="work-update-history-date">
+        <label htmlFor="history-from-date">From</label>
+        <input
+          id="history-from-date"
+          type="date"
+          value={historyFromDate}
+          max={historyToDate || today}
+          onChange={(e) => setHistoryFromDate(e.target.value)}
+        />
       </div>
 
-      {/* Filters */}
-      <div className="admin-card work-update-filter-card mb-4">
-        <div className="work-update-filter-heading">
-          <div>
-            <CalendarDays size={18} />
-            <strong>Filter Work Updates</strong>
-          </div>
-          <button
-            type="button"
-            className="work-update-clear-btn"
-            onClick={clearFilters}
-          >
-            Clear Filters
-          </button>
-        </div>
-
-        <div className="row g-3 align-items-end">
-
-          <div className="col-12 col-md-3">
-            <label htmlFor="work-update-from-date">
-              From Date
-            </label>
-            <input
-              id="work-update-from-date"
-              type="date"
-              className="form-control"
-              value={fromDate}
-              max={toDate || undefined}
-              onChange={(e) => setFromDate(e.target.value)}
-            />
-          </div>
-
-          <div className="col-12 col-md-3">
-            <label htmlFor="work-update-to-date">
-              To Date
-            </label>
-            <input
-              id="work-update-to-date"
-              type="date"
-              className="form-control"
-              value={toDate}
-              min={fromDate || undefined}
-              onChange={(e) => setToDate(e.target.value)}
-            />
-          </div>
-
-          <div className="col-12 col-md-6">
-            <label htmlFor="work-update-employee-search">
-              Search Employee
-            </label>
-            <div className="work-update-search-box">
-              <Search size={17} />
-              <input
-                id="work-update-employee-search"
-                type="text"
-                className="form-control"
-                placeholder="Search name, employee ID, email or department..."
-                value={employeeSearch}
-                onChange={(e) => setEmployeeSearch(e.target.value)}
-              />
-            </div>
-          </div>
-
-        </div>
-
-        <div className="work-update-filter-result">
-          Showing <strong>{filteredReports.length}</strong> of{" "}
-          <strong>{reports.length}</strong> reports
-          <span>
-            {uniqueEmployees.size} employees in selected date range
-          </span>
-        </div>
+      <div className="work-update-history-date">
+        <label htmlFor="history-to-date">To</label>
+        <input
+          id="history-to-date"
+          type="date"
+          value={historyToDate}
+          min={historyFromDate || undefined}
+          max={today}
+          onChange={(e) => setHistoryToDate(e.target.value)}
+        />
       </div>
+
+      <button
+        type="button"
+        className="work-update-history-clear"
+        onClick={clearHistoryFilters}
+      >
+        Clear
+      </button>
+
+    </div>
+  </div>
+
+  {/* Total matching report count */}
+  {/* <div className="work-update-history-count">
+    Showing <strong>{searchedPreviousReports.length}</strong> of{" "}
+    <strong>{previousReports.length}</strong> reports
+  </div> */}
+
+  {loading ? (
+    <div className="work-update-loading">
+      <div className="spinner-border" role="status" />
+      <p>Loading previous work reports...</p>
+    </div>
+  ) : (
+    renderReportsTable(
+      searchedPreviousReports,
+      "No Previous Work Reports Found"
+    )
+  )}
+
+</div>
 
       {/* Error */}
       {error && (
@@ -393,107 +629,34 @@ Cell: ({ row }) => {
         </div>
       )}
 
-      {/* Reports table */}
-      <div className="admin-card work-update-table-card">
-        <div className="work-update-table-heading">
-          <div>
-            <h5>Daily Work Reports</h5>
-            <p>Employee-wise hourly work update submissions</p>
-          </div>
-        </div>
 
-        {loading ? (
-          <div className="work-update-loading">
-            <div className="spinner-border" role="status" />
-            <p>Loading employee work reports...</p>
-          </div>
-        ) : (
-          <MaterialReactTable
-            columns={columns}
-            data={filteredReports}
-            enableColumnFilters
-            enableGlobalFilter
-            enableSorting
-            enablePagination
-            initialState={{
-              pagination: {
-                pageIndex: 0,
-                pageSize: 10,
-              },
-              density: "comfortable",
-            }}
-            muiTablePaperProps={{
-              className: "admin-mrt-paper work-update-mrt",
-              elevation: 0,
-            }}
-            muiTopToolbarProps={{
-              sx: {
-                backgroundColor: "var(--navy-light)",
-                color: "var(--white)",
-                "& .MuiIconButton-root, & .MuiSvgIcon-root": {
-                  color: "var(--cyan)",
-                },
-                "& .MuiInputBase-root": {
-                  color: "var(--white)",
-                },
-                "& .MuiFormLabel-root": {
-                  color: "var(--muted)",
-                },
-              },
-            }}
-            muiBottomToolbarProps={{
-              sx: {
-                backgroundColor: "var(--navy-light)",
-                color: "var(--white)",
-                "& .MuiIconButton-root, & .MuiSvgIcon-root": {
-                  color: "var(--cyan)",
-                },
-                "& .MuiTablePagination-root, & .MuiTablePagination-selectLabel, & .MuiTablePagination-displayedRows": {
-                  color: "var(--white)",
-                },
-                "& .MuiSelect-icon": {
-                  color: "var(--cyan)",
-                },
-              },
-            }}
-            muiTableHeadCellProps={{
-              sx: {
-                backgroundColor: "var(--navy)",
-                color: "var(--cyan)",
-                borderBottom: "1px solid var(--teal)",
-                fontWeight: 700,
-                fontSize: "12px",
-                whiteSpace: "nowrap",
-              },
-            }}
-            muiTableBodyCellProps={{
-              sx: {
-                backgroundColor: "var(--navy-light)",
-                color: "var(--white)",
-                borderBottom: "1px solid rgba(165, 186, 200, 0.15)",
-                fontSize: "13px",
-              },
-            }}
-            muiTableBodyRowProps={{
-              sx: {
-                "&:hover td": {
-                  backgroundColor: "var(--teal)",
-                  color: "var(--white)",
-                },
-              },
-            }}
-            renderEmptyRowsFallback={() => (
-              <div className="work-update-empty">
-                <FileText size={32} />
-                <h6>No Work Updates Found</h6>
-                <p>
-                  No employee reports match the selected filters.
-                </p>
-              </div>
-            )}
-          />
-        )}
-      </div>
+
+{/* Previous Work Reports History */}
+{/* <div className="admin-card work-update-table-card work-update-section-card">
+
+  <div className="work-update-table-heading">
+    <div>
+      <h5>Previous Work Reports History</h5>
+      <p>Review previously submitted employee work reports</p>
+    </div>
+
+    <span className="work-update-total-badge">
+      {previousReports.length} Total Reports
+    </span>
+  </div>
+
+  {loading ? (
+    <div className="work-update-loading">
+      <div className="spinner-border" role="status" />
+      <p>Loading previous work reports...</p>
+    </div>
+  ) : (
+    renderReportsTable(
+      searchedPreviousReports,
+      "No Previous Work Reports Found"
+    )
+  )}
+</div> */}
 
       {/* Report details modal */}
       {selectedReport && (
@@ -564,6 +727,7 @@ Cell: ({ row }) => {
                 const screenshotUrl = entry?.screenshot
                   ? getScreenshotUrl(entry.screenshot)
                   : "";
+
 
                 return (
                   <div

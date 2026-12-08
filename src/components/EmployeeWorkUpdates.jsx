@@ -142,72 +142,75 @@ function EmployeeWorkUpdates({
   return Object.keys(nextErrors).length === 0;
 };
 
-  const handleSubmit = async (event) => {
-    event.preventDefault();
-    setMessage("");
 
-    if (!validateEntries()) {
-setMessage(
-  "Please complete all nine required hourly descriptions. The 7–8 PM slot is optional."
-);      return;
-    }
+const handleSubmit = async (event) => {
+  event.preventDefault();
+  setMessage("");
 
-    const formData = new FormData();
-
-    formData.append("reportDate", getTodayDate());
-
-   // Prepare entries for backend
-const entriesForBackend = entries
-  .filter((entry, index) => {
-    const slot = TIME_SLOTS[index];
-
-    // Include all nine required slots
-    if (!slot.optional) return true;
-
-    // Include 7 PM - 8 PM only if data is entered
-    return (
-      entry.description.trim() ||
-      entry.screenshot
+  if (!validateEntries()) {
+    setMessage(
+      "Please complete all nine required hourly descriptions. The 7–8 PM slot is optional."
     );
-  })
-  .map((entry) => ({
-    startTime: entry.startTime,
-    endTime: entry.endTime,
-    description: entry.description.trim(),
-  }));
+    return;
+  }
 
-formData.append("entries", JSON.stringify(entriesForBackend));
+  const formData = new FormData();
 
-    formData.append("entries", JSON.stringify(entriesForBackend));
+  formData.append("reportDate", getTodayDate());
 
-    entries.forEach((entry, index) => {
-      if (entry.screenshot) {
-        formData.append(`screenshot_${index}`, entry.screenshot);
-      }
-    });
+  const entriesForBackend = entries
+    .filter((entry, index) => {
+      const slot = TIME_SLOTS[index];
 
-    try {
-      setSaving(true);
+      if (!slot.optional) return true;
 
-      const response = await api.submitMyWorkUpdates(formData);
-
-      const savedReport =
-        response?.workUpdate ||
-        response?.report ||
-        response?.data ||
-        response;
-
-      onSubmitted?.(savedReport);
-      setMessage("Your Work Updates have been submitted successfully.");
-    } catch (error) {
-      console.error("Work Updates submission failed:", error);
-      setMessage(
-        error.message || "Unable to submit Work Updates. Please try again."
+      return (
+        entry.description.trim() ||
+        entry.screenshot
       );
-    } finally {
-      setSaving(false);
+    })
+    .map((entry) => ({
+      startTime: entry.startTime,
+      endTime: entry.endTime,
+      description: entry.description.trim(),
+    }));
+
+  // Append entries only once.
+  formData.append("entries", JSON.stringify(entriesForBackend));
+
+  // Append screenshots using their corresponding slot indexes.
+  entries.forEach((entry, index) => {
+    if (entry.screenshot) {
+      formData.append(`screenshot_${index}`, entry.screenshot);
     }
-  };
+  });
+
+  try {
+    setSaving(true);
+
+    const response = await api.submitMyWorkUpdates(formData);
+
+    const savedReport =
+      response?.workUpdate ||
+      response?.report ||
+      response?.data ||
+      response;
+
+    onSubmitted?.(savedReport);
+    setMessage("Your Work Updates have been submitted successfully.");
+
+  } catch (error) {
+    console.error("Work Updates submission failed:", error);
+
+    setMessage(
+      error.message || "Unable to submit Work Updates. Please try again."
+    );
+
+  } finally {
+    setSaving(false);
+  }
+};
+
 
   if (loading) {
     return (

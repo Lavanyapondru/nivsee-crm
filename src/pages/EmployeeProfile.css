@@ -1505,3 +1505,789 @@
         width: 100%;
     }
 }
+
+/* =========================================
+   EMPLOYEE PROFILE - WORK REPORT MODAL
+   Based on Admin Daily Work Reports
+========================================= */
+
+.work-update-modal-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 3000;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+    background: rgba(0, 0, 0, 0.78);
+    backdrop-filter: blur(5px);
+    overflow-y: auto;
+}
+
+.work-update-details-modal {
+    width: min(1050px, 100%);
+    max-height: 90vh;
+    overflow-y: auto;
+    background: #0d3043;
+    color: #fff;
+    border: 1px solid rgba(89, 242, 254, 0.3);
+    border-radius: 16px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+    animation: employeeReportModalIn 0.25s ease;
+}
+
+@keyframes employeeReportModalIn {
+    from {
+        opacity: 0;
+        transform: translateY(15px) scale(0.98);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+.work-update-modal-header {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    padding: 20px 24px;
+    background: #0d3043;
+    border-bottom: 1px solid rgba(89, 242, 254, 0.2);
+}
+
+.work-update-modal-header h5 {
+    color: #48d9ee;
+    font-weight: 750;
+    margin-bottom: 5px;
+}
+
+.work-update-modal-header p {
+    color: #a5bac8;
+    font-size: 12px;
+    margin: 0;
+}
+
+.work-update-modal-close {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    flex-shrink: 0;
+    background: transparent;
+    color: #48d9ee;
+    border: 1px solid rgba(89, 242, 254, 0.35);
+    border-radius: 8px;
+    cursor: pointer;
+    transition: 0.25s ease;
+}
+
+.work-update-modal-close:hover {
+    background: #48d9ee;
+    color: #082333;
+    transform: rotate(90deg);
+}
+
+.work-update-modal-meta {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    padding: 20px 24px;
+}
+
+.work-update-modal-meta > div {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+    padding: 13px;
+    background: #082333;
+    border: 1px solid rgba(89, 242, 254, 0.15);
+    border-radius: 9px;
+}
+
+.work-update-modal-meta small {
+    color: #a5bac8;
+    font-size: 11px;
+}
+
+.work-update-modal-meta strong {
+    color: #fff;
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
+.work-update-hourly-list {
+    padding: 0 24px 20px;
+}
+
+.work-update-hourly-list h6 {
+    color: #48d9ee;
+    font-weight: 700;
+    margin: 5px 0 15px;
+}
+
+.work-update-hour-row {
+    display: grid;
+    grid-template-columns: 125px minmax(0, 1fr) 145px;
+    align-items: center;
+    gap: 15px;
+    padding: 15px;
+    margin-bottom: 10px;
+    background: #12394d;
+    border: 1px solid rgba(89, 242, 254, 0.16);
+    border-radius: 9px;
+    transition: 0.2s ease;
+}
+
+.work-update-hour-row:hover {
+    border-color: rgba(89, 242, 254, 0.55);
+    background: #16465d;
+    transform: translateY(-1px);
+}
+
+.work-update-hour-time {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.work-update-hour-time span {
+    color: #48d9ee;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.work-update-hour-time small {
+    color: #a5bac8;
+    font-size: 11px;
+}
+
+.work-update-hour-description {
+    color: #e4edf2;
+    font-size: 13px;
+    line-height: 1.6;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.work-update-hour-screenshot {
+    display: flex;
+    justify-content: flex-end;
+}
+
+.work-update-screenshot-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 8px 11px;
+    background: rgba(89, 242, 254, 0.1);
+    border: 1px solid rgba(89, 242, 254, 0.4);
+    border-radius: 7px;
+    color: #48d9ee;
+    font-size: 11px;
+    font-weight: 700;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: 0.2s ease;
+}
+
+.work-update-screenshot-btn:hover {
+    background: #48d9ee;
+    color: #082333;
+}
+
+.work-update-no-screenshot {
+    color: #8ca5b2;
+    font-size: 11px;
+}
+
+.work-update-modal-footer {
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 15px 24px;
+    background: #0d3043;
+    border-top: 1px solid rgba(89, 242, 254, 0.2);
+}
+
+.work-update-modal-footer > span {
+    color: #a5bac8;
+    font-size: 12px;
+}
+
+.work-update-refresh-btn {
+    padding: 8px 18px;
+    background: #48d9ee;
+    border: 1px solid #48d9ee;
+    border-radius: 7px;
+    color: #082333;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: 0.2s ease;
+}
+
+.work-update-refresh-btn:hover {
+    background: transparent;
+    color: #48d9ee;
+}
+
+/* Responsive modal */
+@media (max-width: 768px) {
+    .work-update-modal-overlay {
+        padding: 10px;
+    }
+
+    .work-update-details-modal {
+        max-height: 94vh;
+    }
+
+    .work-update-modal-meta {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        padding: 15px;
+    }
+
+    .work-update-hourly-list {
+        padding: 0 15px 15px;
+    }
+
+    .work-update-hour-row {
+        grid-template-columns: 1fr;
+        gap: 10px;
+    }
+
+    .work-update-hour-screenshot {
+        justify-content: flex-start;
+    }
+}
+
+@media (max-width: 480px) {
+    .work-update-modal-header {
+        padding: 15px;
+    }
+
+    .work-update-modal-meta {
+        grid-template-columns: 1fr;
+    }
+
+    .work-update-modal-footer {
+        padding: 12px 15px;
+    }
+}
+
+/* =========================================
+   EMPLOYEE WORK REPORT MODAL
+   FIXED VIEWPORT + PORTAL
+========================================= */
+
+.employee-work-report-overlay {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100vw;
+    height: 100dvh;
+    z-index: 99999 !important;
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    padding: 20px;
+    background: rgba(2, 10, 18, 0.86);
+    backdrop-filter: blur(7px);
+
+    overflow: hidden;
+    box-sizing: border-box;
+
+    animation: employeeReportOverlayIn 0.2s ease;
+}
+
+.employee-work-report-modal {
+    position: relative;
+    width: min(1050px, 100%);
+    max-height: calc(100dvh - 40px);
+
+    display: flex;
+    flex-direction: column;
+
+    background: #0d3043;
+    color: #ffffff;
+
+    border: 1px solid rgba(72, 217, 238, 0.4);
+    border-radius: 16px;
+
+    box-shadow: 0 25px 80px rgba(0, 0, 0, 0.65);
+
+    overflow: hidden;
+    box-sizing: border-box;
+
+    animation: employeeReportModalIn 0.25s ease;
+}
+
+@keyframes employeeReportOverlayIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes employeeReportModalIn {
+    from {
+        opacity: 0;
+        transform: translateY(15px) scale(0.98);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+/* Header */
+
+.employee-work-report-header {
+    flex-shrink: 0;
+
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+
+    padding: 20px 24px;
+
+    background: #0d3043;
+    border-bottom: 1px solid rgba(72, 217, 238, 0.25);
+}
+
+.employee-work-report-eyebrow {
+    display: block;
+    color: #48d9ee;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    margin-bottom: 6px;
+}
+
+.employee-work-report-header h5 {
+    color: #48d9ee;
+    font-size: 19px;
+    font-weight: 750;
+    margin: 0 0 5px;
+}
+
+.employee-work-report-header p {
+    color: #a5bac8;
+    font-size: 12px;
+    margin: 0;
+}
+
+.employee-work-report-close {
+    width: 38px;
+    height: 38px;
+    flex-shrink: 0;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    background: transparent;
+    border: 1px solid rgba(72, 217, 238, 0.4);
+    border-radius: 8px;
+
+    color: #48d9ee;
+    cursor: pointer;
+    transition: 0.2s ease;
+}
+
+.employee-work-report-close:hover {
+    background: #48d9ee;
+    color: #082333;
+    transform: rotate(90deg);
+}
+
+/* Summary cards */
+
+.employee-work-report-meta {
+    flex-shrink: 0;
+
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+
+    padding: 18px 24px;
+}
+
+.employee-work-report-meta > div {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+
+    padding: 13px;
+
+    background: #082333;
+    border: 1px solid rgba(72, 217, 238, 0.18);
+    border-radius: 9px;
+}
+
+.employee-work-report-meta small {
+    color: #a5bac8;
+    font-size: 11px;
+}
+
+.employee-work-report-meta strong {
+    color: #ffffff;
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
+/* Scrollable hourly content */
+
+.employee-work-report-body {
+    flex: 1 1 auto;
+    min-height: 0;
+
+    overflow-y: auto;
+    overflow-x: hidden;
+
+    padding: 5px 24px 20px;
+    overscroll-behavior: contain;
+}
+
+.employee-work-report-body h6 {
+    color: #48d9ee;
+    font-weight: 700;
+    margin: 8px 0 15px;
+}
+
+/* Individual hourly rows */
+
+.employee-work-report-row {
+    display: grid;
+    grid-template-columns: 125px minmax(0, 1fr) 145px;
+    align-items: center;
+    gap: 15px;
+
+    padding: 14px;
+    margin-bottom: 10px;
+
+    background: #12394d;
+    border: 1px solid rgba(72, 217, 238, 0.18);
+    border-radius: 9px;
+
+    transition: 0.2s ease;
+}
+
+.employee-work-report-row:hover {
+    background: #16465d;
+    border-color: rgba(72, 217, 238, 0.55);
+}
+
+.employee-work-report-time {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.employee-work-report-time strong {
+    color: #48d9ee;
+    font-size: 13px;
+}
+
+.employee-work-report-time small {
+    color: #a5bac8;
+    font-size: 11px;
+}
+
+.employee-work-report-optional {
+    color: #48d9ee;
+    font-size: 10px;
+}
+
+.employee-work-report-description {
+    color: #e4edf2;
+    font-size: 13px;
+    line-height: 1.6;
+
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.employee-work-report-action {
+    display: flex;
+    justify-content: flex-end;
+}
+
+.employee-work-report-screenshot-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+
+    padding: 8px 11px;
+
+    background: rgba(72, 217, 238, 0.1);
+    border: 1px solid rgba(72, 217, 238, 0.4);
+    border-radius: 7px;
+
+    color: #48d9ee;
+    font-size: 11px;
+    font-weight: 700;
+    text-decoration: none;
+    white-space: nowrap;
+
+    transition: 0.2s ease;
+}
+
+.employee-work-report-screenshot-btn:hover {
+    background: #48d9ee;
+    color: #082333;
+}
+
+.employee-work-report-no-image {
+    color: #8ca5b2;
+    font-size: 11px;
+}
+
+/* Footer */
+
+.employee-work-report-footer {
+    flex-shrink: 0;
+
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+
+    padding: 15px 24px;
+
+    background: #0d3043;
+    border-top: 1px solid rgba(72, 217, 238, 0.25);
+}
+
+.employee-work-report-footer span {
+    color: #a5bac8;
+    font-size: 12px;
+}
+
+.employee-work-report-footer button {
+    padding: 9px 18px;
+
+    background: #48d9ee;
+    border: 1px solid #48d9ee;
+    border-radius: 7px;
+
+    color: #082333;
+    font-size: 12px;
+    font-weight: 700;
+
+    cursor: pointer;
+    transition: 0.2s ease;
+}
+
+.employee-work-report-footer button:hover {
+    background: transparent;
+    color: #48d9ee;
+}
+
+/* Responsive */
+
+@media (max-width: 768px) {
+    .employee-work-report-overlay {
+        padding: 10px;
+    }
+
+    .employee-work-report-modal {
+        max-height: calc(100dvh - 20px);
+    }
+
+    .employee-work-report-meta {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        padding: 14px;
+    }
+
+    .employee-work-report-body {
+        padding: 5px 14px 15px;
+    }
+
+    .employee-work-report-row {
+        grid-template-columns: 1fr;
+        gap: 10px;
+    }
+
+    .employee-work-report-action {
+        justify-content: flex-start;
+    }
+
+    .employee-work-report-footer {
+        padding: 12px 14px;
+    }
+}
+
+@media (max-width: 480px) {
+    .employee-work-report-meta {
+        grid-template-columns: 1fr;
+    }
+
+    .employee-work-report-header {
+        padding: 15px;
+    }
+}
+
+/* =========================================
+   EMPLOYEE WORK REPORT - SUMMARY CARDS
+   Border + Hover + Animation
+========================================= */
+
+.employee-work-report-meta > div {
+    position: relative;
+    overflow: hidden;
+
+    background: linear-gradient(
+        135deg,
+        #0b293b,
+        #10384c
+    );
+
+    border: 1px solid rgba(255, 255, 255, 0.65);
+    border-radius: 11px;
+
+    padding: 15px;
+
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+
+    animation: reportCardEntrance 0.55s ease both;
+
+    transition:
+        transform 0.3s ease,
+        border-color 0.3s ease,
+        box-shadow 0.3s ease,
+        background 0.3s ease;
+}
+
+/* Staggered entrance animation */
+.employee-work-report-meta > div:nth-child(1) {
+    animation-delay: 0.05s;
+}
+
+.employee-work-report-meta > div:nth-child(2) {
+    animation-delay: 0.12s;
+}
+
+.employee-work-report-meta > div:nth-child(3) {
+    animation-delay: 0.19s;
+}
+
+.employee-work-report-meta > div:nth-child(4) {
+    animation-delay: 0.26s;
+}
+
+/* Cyan glow line */
+.employee-work-report-meta > div::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 12px;
+    right: 12px;
+    height: 2px;
+
+    background: linear-gradient(
+        90deg,
+        transparent,
+        #48d9ee,
+        transparent
+    );
+
+    opacity: 0.45;
+    transition: opacity 0.3s ease;
+}
+
+/* Hover effect */
+.employee-work-report-meta > div:hover {
+    transform: translateY(-5px);
+
+    border-color: #48d9ee;
+
+    background: linear-gradient(
+        135deg,
+        #10384c,
+        #16465d
+    );
+
+    box-shadow:
+        0 8px 22px rgba(0, 0, 0, 0.25),
+        0 0 12px rgba(72, 217, 238, 0.12);
+}
+
+.employee-work-report-meta > div:hover::before {
+    opacity: 1;
+}
+
+/* Card labels */
+.employee-work-report-meta > div small {
+    color: #9dbbc9;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.3px;
+    transition: color 0.3s ease;
+}
+
+/* Card values */
+.employee-work-report-meta > div strong {
+    color: #f2fbff;
+    font-size: 13px;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+    transition:
+        color 0.3s ease,
+        transform 0.3s ease;
+}
+
+.employee-work-report-meta > div:hover small {
+    color: #48d9ee;
+}
+
+.employee-work-report-meta > div:hover strong {
+    color: #48d9ee;
+    transform: translateX(3px);
+}
+
+/* Entrance animation */
+@keyframes reportCardEntrance {
+    from {
+        opacity: 0;
+        transform: translateY(12px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+    .employee-work-report-meta > div {
+        padding: 13px;
+    }
+}
+
+/* Accessibility */
+@media (prefers-reduced-motion: reduce) {
+    .employee-work-report-meta > div {
+        animation: none;
+        transition: none;
+    }
+}
+

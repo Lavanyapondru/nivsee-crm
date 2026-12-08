@@ -2118,3 +2118,381 @@
 .css-uqq6zz-MuiFormLabel-root-MuiInputLabel-root.Mui-focused {
   color: #ffffff !important;
 }
+
+/* ==========================================
+   NIVSEE - EARLY CHECKOUT SWEET ALERT
+========================================== */
+
+.nivsee-early-checkout-popup {
+  position: relative !important;
+  width: min(510px, calc(100% - 30px)) !important;
+  padding: 38px 30px 28px !important;
+
+  background: linear-gradient(
+    145deg,
+    #0b2638,
+    #071b2b 75%
+  ) !important;
+
+  border: 1px solid rgba(89, 242, 254, 0.28) !important;
+  border-radius: 18px !important;
+
+  box-shadow:
+    0 20px 60px rgba(0, 0, 0, 0.55),
+    0 0 25px rgba(89, 242, 254, 0.09) !important;
+
+  color: #e8f5fa !important;
+  overflow: visible !important;
+}
+
+/* Title */
+
+.nivsee-early-checkout-title {
+  color: #e8f5fa !important;
+  font-size: 27px !important;
+  font-weight: 750 !important;
+  margin-bottom: 16px !important;
+  letter-spacing: 0.2px;
+}
+
+/* Description */
+
+.nivsee-early-checkout-content {
+  color: #b7cad5 !important;
+  font-size: 15px !important;
+  line-height: 1.6 !important;
+}
+
+/* Textarea */
+
+.nivsee-early-checkout-input {
+  width: 100% !important;
+  min-height: 115px !important;
+  margin: 14px 0 5px !important;
+  padding: 14px !important;
+
+  background: #071b2b !important;
+  color: #e8f5fa !important;
+
+  border: 1px solid rgba(89, 242, 254, 0.4) !important;
+  border-radius: 10px !important;
+
+  font-size: 14px !important;
+  resize: vertical !important;
+
+  transition:
+    border-color 0.25s ease,
+    box-shadow 0.25s ease !important;
+}
+
+.nivsee-early-checkout-input::placeholder {
+  color: #829aa8 !important;
+}
+
+.nivsee-early-checkout-input:focus {
+  border-color: #59f2fe !important;
+
+  box-shadow:
+    0 0 0 3px rgba(89, 242, 254, 0.12),
+    0 0 16px rgba(89, 242, 254, 0.12) !important;
+
+  outline: none !important;
+}
+
+/* Button container */
+
+.nivsee-early-checkout-actions {
+  gap: 12px !important;
+  margin-top: 22px !important;
+}
+
+/* Confirm button */
+
+.nivsee-early-checkout-confirm {
+  padding: 12px 20px !important;
+
+  background: linear-gradient(
+    135deg,
+    #12b8e8,
+    #078bd0
+  ) !important;
+
+  color: #ffffff !important;
+  border: 1px solid #37d9f5 !important;
+  border-radius: 9px !important;
+
+  font-size: 14px !important;
+  font-weight: 700 !important;
+
+  transition:
+    transform 0.25s ease,
+    box-shadow 0.25s ease,
+    filter 0.25s ease !important;
+}
+
+.nivsee-early-checkout-confirm:hover {
+  transform: translateY(-3px) !important;
+
+  box-shadow:
+    0 7px 20px rgba(0, 190, 240, 0.3) !important;
+
+  filter: brightness(1.12);
+}
+
+/* Continue working button */
+
+.nivsee-early-checkout-cancel {
+  padding: 12px 20px !important;
+
+  background: #344b5a !important;
+  color: #ffffff !important;
+
+  border: 1px solid #536d7d !important;
+  border-radius: 9px !important;
+
+  font-size: 14px !important;
+  font-weight: 650 !important;
+
+  transition:
+    transform 0.25s ease,
+    background 0.25s ease !important;
+}
+
+.nivsee-early-checkout-cancel:hover {
+  background: #456174 !important;
+  transform: translateY(-3px) !important;
+}
+
+/* Top-right close button */
+
+.nivsee-early-checkout-close {
+  position: absolute !important;
+  top: 12px !important;
+  right: 14px !important;
+
+  width: 34px !important;
+  height: 34px !important;
+
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+
+  color: #9db5c3 !important;
+  background: rgba(255, 255, 255, 0.05) !important;
+
+  border: 1px solid rgba(89, 242, 254, 0.15) !important;
+  border-radius: 8px !important;
+
+  font-size: 25px !important;
+  transition: all 0.25s ease !important;
+}
+
+.nivsee-early-checkout-close:hover {
+  color: #ffffff !important;
+  background: rgba(255, 75, 75, 0.18) !important;
+  border-color: rgba(255, 100, 100, 0.55) !important;
+  transform: rotate(90deg) !important;
+}
+
+/* Entry animation */
+
+.nivsee-swal-show {
+  animation: nivseeModalEnter 0.4s ease-out both !important;
+}
+
+@keyframes nivseeModalEnter {
+  from {
+    opacity: 0;
+    transform: translateY(22px) scale(0.94);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Exit animation */
+
+.nivsee-swal-hide {
+  animation: nivseeModalExit 0.22s ease-in both !important;
+}
+
+@keyframes nivseeModalExit {
+  from {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  to {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+}
+
+/* Mobile responsive */
+
+@media (max-width: 576px) {
+  .nivsee-early-checkout-popup {
+    padding: 38px 18px 22px !important;
+  }
+
+  .nivsee-early-checkout-title {
+    font-size: 22px !important;
+  }
+
+  .nivsee-early-checkout-actions {
+    flex-direction: column !important;
+    width: 100% !important;
+  }
+
+  .nivsee-early-checkout-confirm,
+  .nivsee-early-checkout-cancel {
+    width: 100% !important;
+  }
+}
+
+/* =================================
+   EMPLOYEE CHANGE PASSWORD
+================================= */
+
+.change-password-card {
+    max-width: 650px;
+    margin: 20px auto;
+    padding: 30px;
+    background: var(--navy-light);
+    border: 1px solid rgba(89, 242, 254, 0.18);
+    border-radius: 16px;
+}
+
+.change-password-heading {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 28px;
+}
+
+.change-password-icon {
+    width: 52px;
+    height: 52px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--cyan);
+    background: rgba(89, 242, 254, 0.10);
+    border: 1px solid rgba(89, 242, 254, 0.25);
+    border-radius: 13px;
+}
+
+.change-password-heading h4 {
+    color: var(--white);
+    font-weight: 700;
+    margin-bottom: 5px;
+}
+
+.change-password-heading p {
+    color: var(--muted);
+    font-size: 13px;
+    margin: 0;
+}
+
+.change-password-field {
+    margin-bottom: 20px;
+}
+
+.change-password-field label {
+    display: block;
+    color: var(--white);
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 9px;
+}
+
+.change-password-field input {
+    width: 100%;
+    min-height: 46px;
+    padding: 11px 14px;
+    color: var(--white);
+    background: var(--navy);
+    border: 1px solid rgba(165, 186, 200, 0.25);
+    border-radius: 9px;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.change-password-field input:focus {
+    border-color: var(--cyan);
+    box-shadow: 0 0 0 3px rgba(89, 242, 254, 0.10);
+}
+
+.change-password-field input::placeholder {
+    color: var(--muted);
+}
+
+.change-password-field input:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.change-password-show {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin-bottom: 20px;
+}
+
+.change-password-show input {
+    accent-color: var(--cyan);
+    cursor: pointer;
+}
+
+.change-password-show label {
+    color: var(--muted);
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.change-password-info {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 13px;
+    margin-bottom: 22px;
+    color: var(--cyan);
+    background: rgba(89, 242, 254, 0.07);
+    border: 1px solid rgba(89, 242, 254, 0.15);
+    border-radius: 9px;
+    font-size: 12px;
+}
+
+.change-password-submit {
+    width: 100%;
+    min-height: 47px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+    color: #071426;
+    background: var(--cyan);
+    border: none;
+    border-radius: 9px;
+    font-weight: 700;
+    transition: 0.2s ease;
+}
+
+.change-password-submit:hover:not(:disabled) {
+    background: #ffffff;
+    transform: translateY(-1px);
+}
+
+.change-password-submit:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+}
+
+@media (max-width: 576px) {
+    .change-password-card {
+        padding: 20px 16px;
+        margin: 12px auto;
+    }
+}

@@ -446,7 +446,7 @@
 .admin-attendance-module .MuiInputBase-root,
 .admin-attendance-module .MuiInputBase-input,
 .admin-attendance-module .MuiInputLabel-root {
-  color: #0c0c0c !important;
+  color: white !important;
 }
 
 /* Pagination */
@@ -561,7 +561,7 @@
 .admin-dashboard .MuiTablePagination-selectLabel,
 .admin-dashboard .MuiTablePagination-displayedRows,
 .admin-dashboard .MuiTablePagination-select {
-  color: #000000 !important;
+  color: rgb(0, 0, 0) !important;
 }
 
 /* Rows per page dropdown icon */
@@ -571,8 +571,10 @@
 
 /* Dropdown input text */
 .admin-dashboard .MuiInputBase-input {
-  color: #000000 !important;
+  color: white !important;
 }
+
+
 
 /* ==========================================
    ADMIN EMPLOYEE WORK UPDATES MODULE
@@ -1239,4 +1241,628 @@
   color: #59f2fe;
   font-size: 12px;
   font-weight: 600;
+}
+
+/* ==========================================
+   WORK UPDATES - ENHANCED DASHBOARD UI
+========================================== */
+
+.work-update-stat-card {
+  position: relative;
+  overflow: hidden;
+  animation: workUpdateFadeIn 0.55s ease both;
+  transition:
+    transform 0.3s ease,
+    border-color 0.3s ease,
+    box-shadow 0.3s ease;
+}
+
+.work-update-stat-card:hover {
+  transform: translateY(-6px);
+  border-color: var(--cyan);
+  box-shadow: 0 10px 25px rgba(89, 242, 254, 0.12);
+}
+
+.work-update-stat-card .work-update-stat-icon {
+  transition:
+    transform 0.3s ease,
+    background 0.3s ease,
+    box-shadow 0.3s ease;
+}
+
+.work-update-stat-card:hover .work-update-stat-icon {
+  transform: scale(1.1) rotate(-5deg);
+  background: rgba(89, 242, 254, 0.2);
+  box-shadow: 0 0 15px rgba(89, 242, 254, 0.15);
+}
+
+.work-update-stat-card h3 {
+  transition: transform 0.3s ease;
+}
+
+.work-update-stat-card:hover h3 {
+  transform: translateX(4px);
+}
+
+/* Table section animation */
+
+.work-update-section-card {
+  animation: workUpdateFadeIn 0.65s ease both;
+  transition:
+    border-color 0.3s ease,
+    box-shadow 0.3s ease;
+}
+
+.work-update-section-card:hover {
+  border-color: rgba(89, 242, 254, 0.65);
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+}
+
+.work-update-total-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 13px;
+  border-radius: 20px;
+  white-space: nowrap;
+  color: var(--cyan);
+  background: rgba(89, 242, 254, 0.1);
+  border: 1px solid rgba(89, 242, 254, 0.3);
+  font-size: 12px;
+  font-weight: 700;
+  transition: 0.25s ease;
+}
+
+.work-update-total-badge:hover {
+  background: var(--cyan);
+  color: var(--navy);
+  transform: translateY(-2px);
+}
+
+/* Filter button */
+
+.work-update-clear-btn {
+  transition:
+    background 0.25s ease,
+    color 0.25s ease,
+    transform 0.25s ease,
+    box-shadow 0.25s ease;
+}
+
+.work-update-clear-btn:hover {
+  background: var(--cyan);
+  color: var(--navy);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(89, 242, 254, 0.15);
+}
+
+/* Table entrance */
+
+.work-update-mrt {
+  animation: workUpdateFadeIn 0.7s ease both;
+}
+
+.work-update-mrt .MuiTableBody-root .MuiTableRow-root {
+  transition: background-color 0.25s ease;
+}
+
+.work-update-mrt .MuiTableBody-root .MuiTableRow-root:hover {
+  transform: translateX(2px);
+}
+
+/* Entrance animation */
+
+@keyframes workUpdateFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Responsive */
+
+@media (max-width: 767px) {
+  .work-update-table-heading {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .work-update-total-badge {
+    align-self: flex-start;
+  }
+
+  .work-update-stat-card {
+    padding: 17px;
+  }
+}
+
+/* Accessibility */
+
+@media (prefers-reduced-motion: reduce) {
+  .work-update-stat-card,
+  .work-update-section-card,
+  .work-update-mrt {
+    animation: none;
+    transition: none;
+  }
+}
+
+/* ==========================================
+   PREVIOUS WORK REPORT HISTORY FILTERS
+========================================== */
+
+.work-update-history-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 20px;
+  margin-bottom: 18px;
+}
+
+.work-update-history-title {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+}
+
+.work-update-history-title h5 {
+  color: var(--cyan);
+  font-weight: 750;
+  margin: 0;
+}
+
+.work-update-history-title p {
+  color: var(--muted);
+  font-size: 13px;
+  margin: 0 0 5px;
+}
+
+.work-update-history-filters {
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 12px;
+  background: rgba(5, 23, 36, 0.55);
+  border: 1px solid rgba(89, 242, 254, 0.2);
+  border-radius: 11px;
+  flex-shrink: 0;
+}
+
+.work-update-history-date {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.work-update-history-date label {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.work-update-history-date input {
+  width: 145px;
+  min-height: 42px;
+  padding: 8px 10px;
+  background: var(--navy-light);
+  color: var(--white);
+  border: 1px solid rgba(165, 186, 200, 0.3);
+  border-radius: 8px;
+  outline: none;
+  color-scheme: dark;
+  transition: 0.25s ease;
+}
+
+.work-update-history-date input:focus {
+  border-color: var(--cyan);
+  box-shadow: 0 0 0 3px rgba(89, 242, 254, 0.12);
+}
+
+.work-update-history-clear {
+  min-height: 42px;
+  padding: 8px 16px;
+  background: transparent;
+  color: var(--cyan);
+  border: 1px solid var(--cyan);
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: 0.25s ease;
+}
+
+.work-update-history-clear:hover {
+  background: var(--cyan);
+  color: var(--navy);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(89, 242, 254, 0.18);
+}
+
+.work-update-history-count {
+  padding: 10px 0 15px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid rgba(165, 186, 200, 0.15);
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.work-update-history-count strong {
+  color: var(--cyan);
+  font-weight: 750;
+}
+
+/* Responsive */
+@media (max-width: 850px) {
+  .work-update-history-header {
+    flex-direction: column;
+  }
+
+  .work-update-history-filters {
+    width: 100%;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 480px) {
+  .work-update-history-filters {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .work-update-history-date input {
+    width: 100%;
+  }
+
+  .work-update-history-clear {
+    grid-column: 1 / -1;
+  }
+}
+
+
+/* =========================================
+   ADMIN DAILY WORK REPORT MODAL
+   SUMMARY CARDS - WHITE BORDER OVERRIDE
+========================================= */
+
+.admin-work-updates-module .work-update-modal-meta > div {
+    position: relative;
+    overflow: hidden;
+
+    background: linear-gradient(135deg, #0b293b, #10384c) !important;
+
+    /* Always visible white border */
+    border: 1px solid rgba(255, 255, 255, 0.75) !important;
+    border-radius: 11px !important;
+
+    padding: 15px;
+
+    box-shadow:
+        0 0 0 1px rgba(255, 255, 255, 0.08),
+        0 4px 12px rgba(0, 0, 0, 0.15) !important;
+
+    animation: adminReportCardEntrance 0.55s ease both;
+
+    transition:
+        transform 0.3s ease,
+        border-color 0.3s ease,
+        box-shadow 0.3s ease,
+        background 0.3s ease;
+}
+
+/* Staggered animation */
+.admin-work-updates-module .work-update-modal-meta > div:nth-child(1) {
+    animation-delay: 0.05s;
+}
+
+.admin-work-updates-module .work-update-modal-meta > div:nth-child(2) {
+    animation-delay: 0.12s;
+}
+
+.admin-work-updates-module .work-update-modal-meta > div:nth-child(3) {
+    animation-delay: 0.19s;
+}
+
+.admin-work-updates-module .work-update-modal-meta > div:nth-child(4) {
+    animation-delay: 0.26s;
+}
+
+/* White top highlight */
+.admin-work-updates-module .work-update-modal-meta > div::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 12px;
+    right: 12px;
+    height: 2px;
+
+    background: linear-gradient(
+        90deg,
+        transparent,
+        #ffffff,
+        transparent
+    );
+
+    opacity: 0.5;
+    transition: opacity 0.3s ease;
+}
+
+/* Hover */
+.admin-work-updates-module .work-update-modal-meta > div:hover {
+    transform: translateY(-5px);
+
+    border-color: #ffffff !important;
+
+    box-shadow:
+        0 8px 22px rgba(0, 0, 0, 0.25),
+        0 0 14px rgba(255, 255, 255, 0.16) !important;
+}
+
+.admin-work-updates-module .work-update-modal-meta > div:hover::before {
+    opacity: 1;
+}
+
+/* Labels */
+.admin-work-updates-module .work-update-modal-meta > div small {
+    color: #a5bac8;
+    font-size: 11px;
+    transition: color 0.3s ease;
+}
+
+/* Values */
+.admin-work-updates-module .work-update-modal-meta > div strong {
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+    transition: transform 0.3s ease;
+}
+
+.admin-work-updates-module .work-update-modal-meta > div:hover small {
+    color: #ffffff;
+}
+
+.admin-work-updates-module .work-update-modal-meta > div:hover strong {
+    transform: translateX(3px);
+}
+
+/* Entrance animation */
+@keyframes adminReportCardEntrance {
+    from {
+        opacity: 0;
+        transform: translateY(12px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+    .admin-work-updates-module .work-update-modal-meta > div {
+        animation: none;
+        transition: none;
+    }
+}
+
+/* ==========================================
+   DASHBOARD OVERVIEW MRT
+   TRANSPARENT NAVY + CYAN THEME
+========================================== */
+
+.admin-dashboard-overview-mrt {
+  background: transparent !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(89, 242, 254, 0.2) !important;
+  border-radius: 12px !important;
+  box-shadow: none !important;
+  overflow: hidden !important;
+}
+
+/* Main table background */
+.admin-dashboard-overview-mrt .MuiTableContainer-root,
+.admin-dashboard-overview-mrt .MuiTable-root {
+  background: transparent !important;
+}
+
+/* Top toolbar */
+.admin-dashboard-overview-mrt .MuiTopToolbar-root {
+  background: transparent !important;
+  color: #ffffff !important;
+}
+
+/* Bottom toolbar / pagination */
+.admin-dashboard-overview-mrt .MuiBottomToolbar-root {
+  background: rgba(13, 52, 72, 0.55) !important;
+  color: #ffffff !important;
+  border-top: 1px solid rgba(89, 242, 254, 0.15) !important;
+}
+
+/* Column headings */
+.admin-dashboard-overview-mrt .MuiTableHead-root .MuiTableCell-root {
+  background: rgba(13, 52, 72, 0.72) !important;
+  color: #59f2fe !important;
+  font-weight: 700 !important;
+  border-bottom: 1px solid rgba(89, 242, 254, 0.3) !important;
+}
+
+/* Table rows */
+.admin-dashboard-overview-mrt .MuiTableBody-root .MuiTableCell-root {
+  background: transparent !important;
+  color: #ffffff !important;
+  border-bottom: 1px solid rgba(165, 186, 200, 0.18) !important;
+  transition: background-color 0.25s ease;
+}
+
+/* Row hover */
+.admin-dashboard-overview-mrt .MuiTableBody-root .MuiTableRow-root:hover .MuiTableCell-root {
+  background: rgba(30, 100, 125, 0.35) !important;
+  color: #ffffff !important;
+}
+
+/* Toolbar icons */
+.admin-dashboard-overview-mrt .MuiIconButton-root,
+.admin-dashboard-overview-mrt .MuiSvgIcon-root {
+  color: #ffffff !important;
+}
+
+/* Search input */
+.admin-dashboard-overview-mrt .MuiInputBase-root,
+.admin-dashboard-overview-mrt .MuiInputBase-input {
+  color: #ffffff !important;
+}
+
+.admin-dashboard-overview-mrt .MuiFormLabel-root {
+  color: #a5bac8 !important;
+}
+
+/* Pagination text */
+.admin-dashboard-overview-mrt .MuiTablePagination-root,
+.admin-dashboard-overview-mrt .MuiTablePagination-selectLabel,
+.admin-dashboard-overview-mrt .MuiTablePagination-displayedRows {
+  color: #ffffff !important;
+}
+
+/* Pagination dropdown */
+.admin-dashboard-overview-mrt .MuiSelect-select,
+.admin-dashboard-overview-mrt .MuiSelect-icon {
+  color: #ffffff !important;
+}
+
+/* Sort icons */
+.admin-dashboard-overview-mrt .MuiTableSortLabel-root,
+.admin-dashboard-overview-mrt .MuiTableSortLabel-icon {
+  color: #59f2fe !important;
+}
+
+/* Toolbar hover */
+.admin-dashboard-overview-mrt .MuiIconButton-root:hover {
+  background: rgba(89, 242, 254, 0.12) !important;
+  border-radius: 8px;
+}
+
+/* Smooth entrance */
+.admin-dashboard-overview-mrt {
+  animation: dashboardTableEnter 0.45s ease both;
+}
+
+@keyframes dashboardTableEnter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-dashboard-overview-mrt {
+    animation: none;
+  }
+}
+
+/* =========================================
+   DASHBOARD OVERVIEW MRT - TRANSPARENT THEME
+   Only affects the two dashboard overview tables
+========================================= */
+
+.admin-mrt-paper.dashboard-overview-mrt {
+  background: transparent !important;
+  color: #ffffff !important;
+  box-shadow: none !important;
+  border-radius: 10px !important;
+}
+
+/* Remove white backgrounds from all table sections */
+.admin-mrt-paper.dashboard-overview-mrt .MuiTableContainer-root,
+.admin-mrt-paper.dashboard-overview-mrt .MuiTable-root,
+.admin-mrt-paper.dashboard-overview-mrt .MuiTableBody-root,
+.admin-mrt-paper.dashboard-overview-mrt .MuiTableBody-root .MuiTableRow-root {
+  background: transparent !important;
+}
+
+/* Top toolbar */
+.admin-mrt-paper.dashboard-overview-mrt .MuiToolbar-root {
+  background: transparent !important;
+  color: #ffffff !important;
+}
+
+/* Bottom toolbar */
+.admin-mrt-paper.dashboard-overview-mrt .MuiTablePagination-root,
+.admin-mrt-paper.dashboard-overview-mrt .MuiTablePagination-toolbar,
+.admin-mrt-paper.dashboard-overview-mrt .MuiTablePagination-spacer {
+  background: transparent !important;
+  color: #ffffff !important;
+}
+
+/* Table headings */
+.admin-mrt-paper.dashboard-overview-mrt .MuiTableHead-root .MuiTableCell-root {
+  background: rgba(13, 52, 72, 0.65) !important;
+  color: #59f2fe !important;
+  border-bottom: 1px solid rgba(89, 242, 254, 0.25) !important;
+}
+
+/* Body cells */
+.admin-mrt-paper.dashboard-overview-mrt .MuiTableBody-root .MuiTableCell-root {
+  background: transparent !important;
+  color: #ffffff !important;
+  border-bottom: 1px solid rgba(165, 186, 200, 0.15) !important;
+}
+
+/* Hover */
+.admin-mrt-paper.dashboard-overview-mrt .MuiTableBody-root .MuiTableRow-root:hover .MuiTableCell-root {
+  background: rgba(30, 100, 125, 0.3) !important;
+  color: #ffffff !important;
+}
+
+/* Toolbar and sorting icons */
+.admin-mrt-paper.dashboard-overview-mrt .MuiIconButton-root,
+.admin-mrt-paper.dashboard-overview-mrt .MuiSvgIcon-root,
+.admin-mrt-paper.dashboard-overview-mrt .MuiTableSortLabel-root,
+.admin-mrt-paper.dashboard-overview-mrt .MuiTableSortLabel-icon {
+  color: #59f2fe !important;
+}
+
+/* Search field */
+.admin-mrt-paper.dashboard-overview-mrt .MuiInputBase-root,
+.admin-mrt-paper.dashboard-overview-mrt .MuiInputBase-input {
+  color: #ffffff !important;
+}
+
+/* Search placeholder */
+.admin-mrt-paper.dashboard-overview-mrt input::placeholder {
+  color: #a5bac8 !important;
+  opacity: 1;
+}
+
+/* Pagination text */
+.admin-mrt-paper.dashboard-overview-mrt .MuiTablePagination-selectLabel,
+.admin-mrt-paper.dashboard-overview-mrt .MuiTablePagination-displayedRows {
+  color: #ffffff !important;
+}
+
+/* Pagination dropdown */
+.admin-mrt-paper.dashboard-overview-mrt .MuiSelect-select,
+.admin-mrt-paper.dashboard-overview-mrt .MuiSelect-icon {
+  color: #59f2fe !important;
+}
+
+/* Toolbar hover */
+.admin-mrt-paper.dashboard-overview-mrt .MuiIconButton-root:hover {
+  background: rgba(89, 242, 254, 0.12) !important;
 }

@@ -622,6 +622,7 @@ const todayTaskRows = dashboardTasks
         : "All Employees";
 
   const employeeColumns = [
+    
     {
       accessorKey: "employeeCode",
       header: "Employee Code",
@@ -709,7 +710,75 @@ const todayTaskRows = dashboardTasks
         </div>
 
         <MaterialReactTable
+        muiTablePaperProps={{
+  className: "admin-mrt-paper dashboard-overview-mrt",
+  elevation: 0,
+  sx: {
+    backgroundColor: "transparent",
+    color: "#ffffff",
+    boxShadow: "none",
+    border: "1px solid rgba(89, 242, 254, 0.18)",
+    borderRadius: "10px",
+    overflow: "hidden",
+  },
+}}
+muiTableContainerProps={{
+  sx: {
+    backgroundColor: "transparent",
+  },
+}}
+muiTopToolbarProps={{
+  sx: {
+    backgroundColor: "transparent",
+    color: "#ffffff",
+    "& .MuiIconButton-root, & .MuiSvgIcon-root": {
+      color: "#ffffff",
+    },
+    "& .MuiInputBase-root, & .MuiInputBase-input": {
+      color: "#ffffff",
+    },
+  },
+}}
+muiBottomToolbarProps={{
+  sx: {
+    backgroundColor: "transparent",
+    color: "#ffffff",
+    "& .MuiTablePagination-root": {
+      backgroundColor: "transparent",
+      color: "#ffffff",
+    },
+    "& .MuiTablePagination-selectLabel, & .MuiTablePagination-displayedRows": {
+      color: "#ffffff",
+    },
+    "& .MuiIconButton-root, & .MuiSvgIcon-root, & .MuiSelect-icon": {
+      color: "#59f2fe",
+    },
+  },
+}}
+muiTableHeadCellProps={{
+  sx: {
+    backgroundColor: "rgba(13, 52, 72, 0.65)",
+    color: "#59f2fe",
+    borderBottom: "1px solid rgba(89, 242, 254, 0.25)",
+    fontWeight: 700,
+  },
+}}
+muiTableBodyCellProps={{
+  sx: {
+    backgroundColor: "transparent",
+    color: "#ffffff",
+    borderBottom: "1px solid rgba(165, 186, 200, 0.15)",
+  },
+}}
+muiTableBodyRowProps={{
+  sx: {
+    "&:hover td": {
+      backgroundColor: "rgba(30, 100, 125, 0.3)",
+    },
+  },
+}}
           columns={[
+            
       {
   accessorKey: "employeeName",
   header: "Employee",
@@ -756,6 +825,7 @@ const todayTaskRows = dashboardTasks
           initialState={{
             pagination: { pageSize: 5, pageIndex: 0 },
           }}
+          
         />
       </div>
     </div>
@@ -781,6 +851,73 @@ const todayTaskRows = dashboardTasks
         </div>
 
         <MaterialReactTable
+        muiTablePaperProps={{
+  className: "admin-mrt-paper dashboard-overview-mrt",
+  elevation: 0,
+  sx: {
+    backgroundColor: "transparent",
+    color: "#ffffff",
+    boxShadow: "none",
+    border: "1px solid rgba(89, 242, 254, 0.18)",
+    borderRadius: "10px",
+    overflow: "hidden",
+  },
+}}
+muiTableContainerProps={{
+  sx: {
+    backgroundColor: "transparent",
+  },
+}}
+muiTopToolbarProps={{
+  sx: {
+    backgroundColor: "transparent",
+    color: "#ffffff",
+    "& .MuiIconButton-root, & .MuiSvgIcon-root": {
+      color: "#ffffff",
+    },
+    "& .MuiInputBase-root, & .MuiInputBase-input": {
+      color: "#ffffff",
+    },
+  },
+}}
+muiBottomToolbarProps={{
+  sx: {
+    backgroundColor: "transparent",
+    color: "#ffffff",
+    "& .MuiTablePagination-root": {
+      backgroundColor: "transparent",
+      color: "#ffffff",
+    },
+    "& .MuiTablePagination-selectLabel, & .MuiTablePagination-displayedRows": {
+      color: "#ffffff",
+    },
+    "& .MuiIconButton-root, & .MuiSvgIcon-root, & .MuiSelect-icon": {
+      color: "#59f2fe",
+    },
+  },
+}}
+muiTableHeadCellProps={{
+  sx: {
+    backgroundColor: "rgba(13, 52, 72, 0.65)",
+    color: "#59f2fe",
+    borderBottom: "1px solid rgba(89, 242, 254, 0.25)",
+    fontWeight: 700,
+  },
+}}
+muiTableBodyCellProps={{
+  sx: {
+    backgroundColor: "transparent",
+    color: "#ffffff",
+    borderBottom: "1px solid rgba(165, 186, 200, 0.15)",
+  },
+}}
+muiTableBodyRowProps={{
+  sx: {
+    "&:hover td": {
+      backgroundColor: "rgba(30, 100, 125, 0.3)",
+    },
+  },
+}}
           columns={[
       {
   accessorKey: "employeeName",
@@ -936,42 +1073,87 @@ const todayTaskRows = dashboardTasks
                   pageIndex: 0,
                 },
               }}
+
               
-              muiTablePaperProps={{
-                className: "admin-mrt-paper",
-                sx: {
-                  backgroundColor: "var(--navy-light)",
-                  color: "var(--white)",
-                  border: "1px solid rgba(89, 242, 254, 0.15)",
-                  borderRadius: "12px",
-                  boxShadow: "none",
-                  overflow: "hidden",
-                },
-              }}
-              muiTableHeadCellProps={{
-                sx: {
-                  backgroundColor: "var(--navy)",
-                  color: "var(--cyan)",
-                  fontWeight: 700,
-                  whiteSpace: "nowrap",
-                },
-              }}
-              muiTableBodyCellProps={{
-                sx: {
-                  backgroundColor: "var(--navy-light)",
-                  color: "var(--white)",
-                  borderBottom: "1px solid rgba(165, 186, 200, 0.15)",
-                  whiteSpace: "nowrap",
-                },
-              }}
-              muiTableBodyRowProps={{
-                sx: {
-                  "&:hover td": {
-                    backgroundColor: "var(--teal)",
-                    color: "var(--white)",
-                  },
-                },
-              }}
+          
+muiTablePaperProps={{
+  className: "admin-mrt-paper dashboard-overview-mrt",
+  elevation: 0,
+  sx: {
+    backgroundColor: "transparent",
+    color: "#ffffff",
+    border: "1px solid rgba(89, 242, 254, 0.18)",
+    borderRadius: "10px",
+    boxShadow: "none",
+    overflow: "hidden",
+  },
+}}
+
+muiTableContainerProps={{
+  sx: {
+    backgroundColor: "transparent",
+  },
+}}
+
+muiTopToolbarProps={{
+  sx: {
+    backgroundColor: "transparent",
+    color: "#ffffff",
+    "& .MuiIconButton-root, & .MuiSvgIcon-root": {
+      color: "#59f2fe",
+    },
+    "& .MuiInputBase-root, & .MuiInputBase-input": {
+      color: "#ffffff",
+    },
+  },
+}}
+
+muiBottomToolbarProps={{
+  sx: {
+    backgroundColor: "transparent",
+    color: "#ffffff",
+    "& .MuiTablePagination-root": {
+      backgroundColor: "transparent",
+      color: "#ffffff",
+    },
+    "& .MuiTablePagination-selectLabel, & .MuiTablePagination-displayedRows": {
+      color: "#ffffff",
+    },
+    "& .MuiIconButton-root, & .MuiSvgIcon-root, & .MuiSelect-icon": {
+      color: "#59f2fe",
+    },
+  },
+}}
+
+muiTableHeadCellProps={{
+  sx: {
+    backgroundColor: "rgba(13, 52, 72, 0.65)",
+    color: "#59f2fe",
+    fontWeight: 700,
+    borderBottom: "1px solid rgba(89, 242, 254, 0.25)",
+    whiteSpace: "nowrap",
+  },
+}}
+
+muiTableBodyCellProps={{
+  sx: {
+    backgroundColor: "transparent",
+    color: "#ffffff",
+    borderBottom: "1px solid rgba(165, 186, 200, 0.15)",
+    whiteSpace: "nowrap",
+  },
+}}
+
+muiTableBodyRowProps={{
+  sx: {
+    transition: "background-color 0.25s ease",
+    "&:hover td": {
+      backgroundColor: "rgba(30, 100, 125, 0.3)",
+      color: "#ffffff",
+    },
+  },
+}}
+
             />
           )}
 
@@ -1322,7 +1504,8 @@ const todayTaskRows = dashboardTasks
       </Link>
     );
   },
-},                    { accessorKey: "name", header: "Name" },
+},   
+                 { accessorKey: "name", header: "Name" },
                       { accessorKey: "email", header: "Email" },
                       { accessorKey: "phone", header: "Phone" },
                       { accessorKey: "department", header: "Department" },
@@ -1809,7 +1992,16 @@ const missedCheckInCount = missedCheckInEmployees.length;
         { accessorKey: "department", header: "Department" },
         { accessorKey: "checkIn", header: "Check-in" },
         { accessorKey: "checkOut", header: "Check-out" },
+{
+  accessorKey: "checkoutType",
+  header: "Checkout Type",
+},
+{
+  accessorKey: "earlyCheckoutReason",
+  header: "Early Checkout Reason",
+},
         { accessorKey: "workingHours", header: "Working Hours" },
+
         {
           accessorKey: "status",
           header: "Status",
@@ -1854,10 +2046,18 @@ data={todayRows.map(({ employee, record }) => ({
     : "--",
 
   checkOut: record
-    ? formatAttendanceTime(record.checkOut, record.checkOutTime)
-    : "--",
+  ? formatAttendanceTime(record.checkOut, record.checkOutTime)
+  : "--",
 
-  workingHours: record ? getWorkedDuration(record, true) : "--",
+checkoutType: record?.checkoutType === "early_checkout"
+  ? "Early Checkout"
+  : record?.checkOut
+  ? "Normal"
+  : "--",
+
+earlyCheckoutReason: record?.earlyCheckoutReason || "--",
+
+workingHours: record ? getWorkedDuration(record, true) : "--",
   status: getAttendanceStatus(record)
 }))}
       getRowId={(row) => String(row.id)}
@@ -1985,7 +2185,16 @@ data={todayRows.map(({ employee, record }) => ({
         ? "Unknown"
         : "--";
   },
-},                        { accessorKey: "workingHours", header: "Working Hours" },
+},
+{
+  accessorKey: "checkoutType",
+  header: "Checkout Type",
+},
+{
+  accessorKey: "earlyCheckoutReason",
+  header: "Early Checkout Reason",
+},
+                        { accessorKey: "workingHours", header: "Working Hours" },
                         {
                           accessorKey: "status",
                           header: "Status",
@@ -2020,8 +2229,18 @@ data={todayRows.map(({ employee, record }) => ({
                             "--",
                           employeeName: employee?.name || record.employeeName || "--",
                           checkIn: formatAttendanceTime(record.checkIn, record.checkInTime),
-                          checkOut: formatAttendanceTime(record.checkOut, record.checkOutTime),
-                          workingHours: getWorkedDuration(record, false),
+
+                         checkOut: formatAttendanceTime(record.checkOut, record.checkOutTime),
+
+                      checkoutType: record.checkoutType === "early_checkout"
+                    ? "Early Checkout"
+                    : record.checkOut
+                      ? "Normal"
+                   : "--",
+
+                    earlyCheckoutReason: record.earlyCheckoutReason || "--",
+
+                    workingHours: getWorkedDuration(record, false),
                           status: getHistoryStatus(record)
                         };
                       })}

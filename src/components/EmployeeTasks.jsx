@@ -53,6 +53,7 @@ const [screenshots, setScreenshots] = useState({});
 const [taskAttachments, setTaskAttachments] = useState({});
 const [attachmentLoadingTaskId, setAttachmentLoadingTaskId] = useState(null);
 const [taskToast, setTaskToast] = useState(null);
+const [workUpdateTask, setWorkUpdateTask] = useState(null);
   const loadTasks = async () => {
     try {
       setLoading(true);
@@ -351,6 +352,9 @@ const handleTaskAction = async (task, action) => {
     };
 
     setSuccessMessage(messages[action]);
+    if (action === "submit") {
+  setWorkUpdateTask(null);
+}
 
     // Clear screenshots after successful submission
     if (action === "submit") {
@@ -526,146 +530,120 @@ const columns = [
 },
 
   // 5. STATUS
-  {
-    accessorKey: "status",
-    header: "Status",
-    size: 140,
-    Cell: ({ cell }) => {
-      const status = cell.getValue() || "Pending";
+{
+  accessorKey: "status",
+  header: "Status",
+  size: 140,
+  Cell: ({ cell }) => {
+    const status = cell.getValue();
 
-      return (
-        <span className={`employee-task-status status-${getStatusClass(status)}`}>
-          {status}
-        </span>
-      );
-    },
+    const statusClass = {
+      Pending: "task-status-pending",
+      "In Progress": "task-status-progress",
+      "On Hold": "task-status-hold",
+      Hold: "task-status-hold",
+      Completed: "task-status-completed",
+    }[status] || "task-status-default";
+
+    return (
+      <span className={`task-status-pill ${statusClass}`}>
+        {status}
+      </span>
+    );
   },
+},
 
-  // 6. WORK UPDATE
-  {
-    id: "employeeMessage",
-    header: "Work Update",
-    size: 280,
-    Cell: ({ row }) => {
-      const task = row.original;
-      const isCompleted = task.status === "Completed";
+// WORK UPDATE - OPEN MODAL
+{
+  id: "employeeMessage",
+  header: "Work Update",
+  size: 175,
+  enableSorting: false,
 
-      return (
-        <div className="employee-task-work-update">
-          <textarea
-            className="employee-task-message"
-            rows="3"
-            placeholder="Describe your work progress..."
-            value={drafts[task.id]?.message || ""}
-            disabled={isCompleted}
-            onChange={(e) =>
-              handleMessageChange(task.id, e.target.value)
-            }
-          />
+  Cell: ({ row }) => {
+    const task = row.original;
 
-          <div className="employee-task-screenshot-upload">
-            <label htmlFor={`screenshots-${task.id}`}>
-              Upload Task Screenshots *
-            </label>
-
-            <input
-              id={`screenshots-${task.id}`}
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              multiple
-              disabled={isCompleted}
-              onChange={(e) =>
-                handleScreenshotChange(task.id, e.target.files)
-              }
-            />
-
-            <small>
-              Required: At least 1 screenshot. Maximum 5 images, 5 MB each.
-            </small>
-
-            {screenshots[task.id]?.length > 0 && (
-              <div className="employee-task-selected-files">
-                {screenshots[task.id].map((file, index) => (
-                  <p key={`${file.name}-${index}`}>
-                    <span>📷</span> {file.name}
-                  </p>
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
-      );
-    },
+    return (
+      <button
+        type="button"
+        className="employee-work-update-open-btn"
+        onClick={() => setWorkUpdateTask(task)}
+      >
+        <i className="bi bi-pencil-square"></i>
+        Add Work Update
+      </button>
+    );
   },
+},
 
   // 7. ACTION
-  {
-    id: "action",
-    header: "Action",
-    size: 150,
-    enableSorting: false,
-    enableColumnFilter: false,
+{
+  id: "action",
+  header: "Action",
+  size: 210,
+  enableSorting: false,
+  enableColumnFilter: false,
 
-    Cell: ({ row }) => {
-      const task = row.original;
-      const status = task.status;
-      const isSaving = savingTaskId === task.id;
+  Cell: ({ row }) => {
+    const task = row.original;
+    const status = task.status;
+    const isSaving = savingTaskId === task.id;
 
-      if (status === "Completed") {
-        return <span>Submitted</span>;
-      }
+    if (status === "Completed") {
+      return <span>Submitted</span>;
+    }
 
-      return (
-    <div className="employee-task-actions">
+    return (
+      <div className="employee-task-actions">
 
-  {status === "Pending" && (
-    <button
-      type="button"
-      className="employee-task-submit task-action-start"
-      disabled={isSaving}
-      onClick={() => handleTaskAction(task, "start")}
-    >
-      {isSaving ? "Please wait..." : "Start"}
-    </button>
-  )}
+        {(status === "Pending") && (
+          <button
+            type="button"
+            className="employee-task-submit task-action-start"
+            disabled={isSaving}
+            onClick={() => handleTaskAction(task, "start")}
+          >
+            {isSaving ? "Please wait..." : "Start"}
+          </button>
+        )}
 
-  {status === "On Hold" && (
-    <button
-      type="button"
-      className="employee-task-submit task-action-resume"
-      disabled={isSaving}
-      onClick={() => handleTaskAction(task, "start")}
-    >
-      {isSaving ? "Please wait..." : "Resume"}
-    </button>
-  )}
+        {(status === "On Hold" || status === "Hold") && (
+          <button
+            type="button"
+            className="employee-task-submit task-action-resume"
+            disabled={isSaving}
+            onClick={() => handleTaskAction(task, "start")}
+          >
+            {isSaving ? "Please wait..." : "Resume"}
+          </button>
+        )}
 
-  {status === "In Progress" && (
-    <>
-      <button
-        type="button"
-        className="employee-task-submit task-action-pause"
-        disabled={isSaving}
-        onClick={() => handleTaskAction(task, "pause")}
-      >
-        Pause
-      </button>
+        {status === "In Progress" && (
+          <>
+            <button
+              type="button"
+              className="employee-task-submit task-action-pause"
+              disabled={isSaving}
+              onClick={() => handleTaskAction(task, "pause")}
+            >
+              {isSaving ? "Please wait..." : "Pause"}
+            </button>
 
-      <button
-        type="button"
-        className="employee-task-submit task-action-submit"
-        disabled={isSaving}
-        onClick={() => handleTaskAction(task, "submit")}
-      >
-        {isSaving ? "Submitting..." : "Submit"}
-      </button>
-    </>
-  )}
+            <button
+              type="button"
+              className="employee-task-submit task-action-submit"
+              disabled={isSaving}
+              onClick={() => setWorkUpdateTask(task)}
+            >
+              Submit
+            </button>
+          </>
+        )}
 
-</div>
-      );
-    },
+      </div>
+    );
   },
+},
 ];
 
 // Read-only columns for completed task history
@@ -789,6 +767,133 @@ const historyColumns = columns.filter(
   </div>
 )}
       <h3>My Assigned Tasks</h3>
+      {/* WORK UPDATE MODAL */}
+{workUpdateTask && (
+  <div
+    className="employee-work-update-overlay"
+    onMouseDown={(e) => {
+      if (e.target === e.currentTarget && !savingTaskId) {
+        setWorkUpdateTask(null);
+      }
+    }}
+  >
+    <div
+      className="employee-work-update-modal"
+      role="dialog"
+      aria-modal="true"
+    >
+      {/* Header */}
+      <div className="employee-work-update-modal-header">
+        <div>
+          <h3>Submit Work Update</h3>
+          <p>{workUpdateTask.taskName}</p>
+        </div>
+
+        <button
+          type="button"
+          className="employee-work-update-close"
+          disabled={savingTaskId === workUpdateTask.id}
+          onClick={() => setWorkUpdateTask(null)}
+        >
+          &times;
+        </button>
+      </div>
+
+      {/* Task details */}
+      <div className="employee-work-update-task-info">
+        <div>
+          <small>Project</small>
+          <strong>{workUpdateTask.projectName || "N/A"}</strong>
+        </div>
+
+        <div>
+          <small>Task Description</small>
+          <p>
+            {workUpdateTask.description ||
+              "No task description provided."}
+          </p>
+        </div>
+      </div>
+
+      {/* Work description */}
+      <div className="employee-work-update-field">
+        <label>Describe Your Work Progress *</label>
+
+        <textarea
+          rows={4}
+          placeholder="Describe the work you completed..."
+          value={drafts[workUpdateTask.id]?.message || ""}
+          onChange={(e) =>
+            handleMessageChange(workUpdateTask.id, e.target.value)
+          }
+        />
+      </div>
+
+      {/* Screenshot upload */}
+      <div className="employee-work-update-field">
+        <label>Upload Task Screenshots *</label>
+
+        <input
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          multiple
+          onChange={(e) =>
+            handleScreenshotChange(
+              workUpdateTask.id,
+              e.target.files
+            )
+          }
+        />
+
+        <small>
+          At least 1 screenshot required. Maximum 5 images, 5 MB each.
+        </small>
+
+        {screenshots[workUpdateTask.id]?.length > 0 && (
+          <div className="employee-work-update-selected-files">
+            {screenshots[workUpdateTask.id].map((file, index) => (
+              <p key={`${file.name}-${index}`}>
+                <i className="bi bi-image"></i> {file.name}
+              </p>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Validation message */}
+      {taskToast?.type === "warning" && (
+        <p className="employee-work-update-validation">
+          {taskToast.message}
+        </p>
+      )}
+
+      {/* Footer */}
+      <div className="employee-work-update-modal-footer">
+        <button
+          type="button"
+          className="employee-work-update-cancel"
+          disabled={savingTaskId === workUpdateTask.id}
+          onClick={() => setWorkUpdateTask(null)}
+        >
+          Cancel
+        </button>
+
+        <button
+          type="button"
+          className="employee-work-update-submit"
+          disabled={savingTaskId === workUpdateTask.id}
+          onClick={() =>
+            handleTaskAction(workUpdateTask, "submit")
+          }
+        >
+          {savingTaskId === workUpdateTask.id
+            ? "Submitting..."
+            : "Submit Task"}
+        </button>
+      </div>
+    </div>
+  </div>
+)}
 
       {error && <p className="task-error">{error}</p>}
 
@@ -829,13 +934,17 @@ const historyColumns = columns.filter(
       </span>
     </div>
 
-    <div className="employee-mrt-wrapper">
-      <MaterialReactTable
-        columns={reorderedColumnsworj}
-        data={previousPendingTasks}
-        {...taskTableOptions}
-      />
-    </div>
+   <div className="employee-mrt-wrapper">
+  <MaterialReactTable
+  columns={reorderedColumns}
+  data={previousPendingTasks}
+  {...taskTableOptions}
+  muiTablePaperProps={{
+    className: "employee-tasks-dark-mrt",
+    elevation: 0,
+  }}
+/>
+</div>
 
   </div>
 )}
@@ -864,14 +973,15 @@ const historyColumns = columns.filter(
         </p>
       ) : (
         <div className="employee-mrt-wrapper">
-          <MaterialReactTable
-            columns={reorderedColumns}
-            data={todayTasks}
-             muiTablePaperProps={{
-    className: "today-tasks-mrt",
+       <MaterialReactTable
+  columns={reorderedColumns}
+  data={todayTasks}
+  {...taskTableOptions}
+  muiTablePaperProps={{
+    className: "employee-tasks-dark-mrt",
+    elevation: 0,
   }}
-            {...taskTableOptions}
-          />
+/>
         </div>
       )}
 
@@ -943,15 +1053,15 @@ const historyColumns = columns.filter(
         </p>
       ) : (
         <div className="employee-mrt-wrapper">
-          <MaterialReactTable
-            columns={historyColumns}
-            data={filteredCompletedTasks}
-            muiTablePaperProps={{
-              className: "employee-task-history-mrt",
-              elevation: 0,
-            }}
-            {...taskTableOptions}
-          />
+<MaterialReactTable
+  columns={historyColumns}
+  data={filteredCompletedTasks}
+  {...taskTableOptions}
+  muiTablePaperProps={{
+    className: "employee-tasks-dark-mrt",
+    elevation: 0,
+  }}
+/>
         </div>
       )}
 

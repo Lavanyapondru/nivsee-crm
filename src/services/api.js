@@ -498,6 +498,46 @@ getMyEmployeeProfile: async () => {
     return data.employee;
 },
 
+
+// Change logged-in employee password
+changeEmployeePassword: async ({
+    currentPassword,
+    newPassword,
+    confirmPassword
+}) => {
+    const token = localStorage.getItem("nivsee_employee_token");
+
+    if (!token) {
+        throw new Error("Employee token not found. Please login again.");
+    }
+
+    const response = await fetch(
+        `${AUTH_API}/employee/change-password`,
+        {
+            method: "PUT",
+            headers: {
+                "Content-Type": "application/json",
+                Authorization: `Bearer ${token}`
+            },
+            body: JSON.stringify({
+                currentPassword,
+                newPassword,
+                confirmPassword
+            })
+        }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+        throw new Error(
+            data.message || "Unable to change password."
+        );
+    }
+
+    return data;
+},
+
   // Employee login: email, employee ID or phone
   getEmployees: async (loginValue) => {
     const value = loginValue.trim().toLowerCase();
@@ -815,9 +855,13 @@ updateAttendance: async (attendanceId, updates) => {
   let body;
 
   // 1. Employee checks out
-  if (Object.prototype.hasOwnProperty.call(updates, "checkOut")) {
+ if (Object.prototype.hasOwnProperty.call(updates, "checkOut")) {
     endpoint = `/${id}/check-out`;
-  }
+
+    body = JSON.stringify({
+        earlyCheckoutReason: updates.earlyCheckoutReason || ""
+    });
+}
 
   // 2. Employee submits work report
   else if (updates.report) {
