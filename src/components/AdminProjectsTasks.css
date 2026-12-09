@@ -1453,3 +1453,24 @@
   .admin-task-screenshot-close,
   .admin-task-screenshot-preview-image { animation: none; transition: none; }
 }
+.read-more-cell {
+  max-width: 220px;
+  line-height: 1.5;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.read-more-btn {
+  display: inline-block;
+  border: none;
+  background: transparent;
+  color: #55e8f5;
+  font-weight: 600;
+  font-size: 12px;
+  cursor: pointer;
+  padding: 3px 0;
+}
+
+.read-more-btn:hover {
+  text-decoration: underline;
+}

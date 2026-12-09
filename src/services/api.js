@@ -654,6 +654,43 @@ console.log("Employee Records:", data.employees);
 },
 
 
+// ==========================================
+// EXPORT EMPLOYEE RECORDS AS CSV
+// ==========================================
+
+exportEmployeesCSV: async () => {
+
+    // Get Admin JWT token
+    const token = localStorage.getItem("nivsee_admin_token");
+
+    if (!token) {
+        throw new Error("Admin token not found. Please login again.");
+    }
+
+    // Request CSV file from backend
+    const response = await fetch(
+        `${API_URL}/api/employees/export-csv`,
+        {
+            method: "GET",
+            headers: {
+                Authorization: `Bearer ${token}`
+            }
+        }
+    );
+
+    // Handle backend errors
+    if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+
+        throw new Error(
+            errorData.message || "Unable to export employee records"
+        );
+    }
+
+    // Return downloaded file as Blob
+    return await response.blob();
+},
+
 // Get one employee's complete details
 getEmployeeById: async (employeeId) => {
     const token = localStorage.getItem("nivsee_admin_token");

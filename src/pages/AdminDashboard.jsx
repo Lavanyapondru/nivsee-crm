@@ -23,6 +23,18 @@ const getLocalDateKey = (date = new Date()) => {
   return `${year}-${month}-${day}`;
 };
 
+// Format date without timezone conversion
+const formatDate = (date) => {
+  if (!date) return "—";
+
+  const datePart = String(date).split("T")[0];
+  const [year, month, day] = datePart.split("-");
+
+  if (!year || !month || !day) return "—";
+
+  return `${day}-${month}-${year}`;
+};
+
 // Match attendance records to employee records.+
 // Older records may store either the JSON Server ID or the company employee ID.
 const attendanceBelongsToEmployee = (record, employee) => {
@@ -147,6 +159,50 @@ const getHistoryStatus = (record) => {
 };
 
 
+// ==========================================
+// EXPORT EMPLOYEE RECORDS
+// ==========================================
+
+const handleExportEmployees = async () => {
+    try {
+        const csvBlob = await api.exportEmployeesCSV();
+
+        // Create temporary download URL
+        const downloadUrl = window.URL.createObjectURL(csvBlob);
+
+        // Create temporary download element
+        const link = document.createElement("a");
+
+        link.href = downloadUrl;
+        link.download = "NIVSEE_Employee_Records.csv";
+
+        document.body.appendChild(link);
+
+        // Start CSV download
+        link.click();
+
+        // Clean up
+        link.remove();
+        window.URL.revokeObjectURL(downloadUrl);
+
+        Swal.fire({
+            icon: "success",
+            title: "Export Successful!",
+            text: "Employee records downloaded successfully.",
+            confirmButtonColor: "#198754"
+        });
+
+    } catch (error) {
+        console.error("Employee CSV Export Error:", error);
+
+        Swal.fire({
+            icon: "error",
+            title: "Export Failed",
+            text: error.message || "Unable to export employee records."
+        });
+    }
+};
+
 
 function AdminDashboard() {
   const navigate = useNavigate();
@@ -175,11 +231,13 @@ const [attendanceCardFilter, setAttendanceCardFilter] = useState(null);
 const [dashboardTasks, setDashboardTasks] = useState([]);
 const [dashboardLoading, setDashboardLoading] = useState(false);
 const [dashboardError, setDashboardError] = useState("");
+const [showPassword, setShowPassword] = useState(false);
 const [form, setForm] = useState({
     employeeId: "",
     name: "",
     email: "",
     phone: "",
+    gender: "",
     department: "",
     designation: "",
     password: "",
@@ -286,6 +344,7 @@ const handleEditEmployee = async (employee) => {
             name: employeeDetails.name || "",
             email: employeeDetails.email || "",
             phone: employeeDetails.phone || "",
+            gender: employeeDetails.gender || "",
             department: employeeDetails.department || "",
             designation: employeeDetails.designation || "",
             password: "",
@@ -353,6 +412,7 @@ const handleSubmitEmployee = async (e) => {
         formData.append("name", form.name.trim());
         formData.append("email", form.email.trim().toLowerCase());
         formData.append("phone", form.phone.trim());
+        formData.append("gender", form.gender);
         formData.append("department", form.department.trim());
         formData.append("designation", form.designation.trim());
 
@@ -390,6 +450,7 @@ const handleSubmitEmployee = async (e) => {
     employeeId: "",
     name: "",
     email: "",
+        gender: "",
     phone: "",
     department: "",
     designation: "",
@@ -1179,7 +1240,10 @@ muiTableBodyRowProps={{
                     </p>
                   </div>
 
-                  <button
+
+                     <div className="d-flex align-items-center gap-2">
+    {/* Your existing Add Employee button */}
+      <button
                     className="btn admin-primary-btn"
                     onClick={() => {
                       setShowForm(!showForm);
@@ -1189,6 +1253,17 @@ muiTableBodyRowProps={{
                     <i className="bi bi-plus-lg me-2"></i>
                     Add Employee
                   </button>
+
+    <button
+        type="button"
+        className="btn btn-success"
+        onClick={handleExportEmployees}
+    >
+        <i className="bi bi-file-earmark-spreadsheet me-2"></i>
+        Export CSV
+    </button>
+</div>
+                
                 </div>
 
                 {/* Add Employee Form */}
@@ -1245,6 +1320,25 @@ muiTableBodyRowProps={{
                         />
                       </div>
 
+                      {/* Gender */}
+{/* Gender */}
+<div className="col-md-6">
+    <label className="form-label">Gender</label>
+    <select
+        name="gender"
+        className="form-select"
+        value={form.gender}
+        onChange={handleChange}
+        required={!isEditMode}
+    >
+        <option value="">Select Gender</option>
+        <option value="Male">Male</option>
+        <option value="Female">Female</option>
+        <option value="Other">Other</option>
+        <option value="Prefer not to say">Prefer not to say</option>
+    </select>
+</div>
+
                       <div className="col-md-6">
                         <label className="form-label">
                           Department
@@ -1274,18 +1368,32 @@ muiTableBodyRowProps={{
                       </div>
 
                       <div className="col-md-6">
-                        <label className="form-label">
-    {isEditMode ? "Password (unchanged)" : "Initial Password"}
-</label>
-                        <input
-                          type="password"
-                          name="password"
-                          className="form-control"
-                          value={form.password}
-                          onChange={handleChange}
-                          required={!isEditMode}
-                        />
-                      </div>
+    <label className="form-label">
+        {isEditMode ? "Password (unchanged)" : "Initial Password"}
+    </label>
+
+    <div className="input-group">
+        <input
+            type={showPassword ? "text" : "password"}
+            name="password"
+            className="form-control"
+            value={form.password}
+            onChange={handleChange}
+            placeholder={isEditMode ? "Password unchanged" : "Enter initial password"}
+            required={!isEditMode}
+        />
+
+        <button
+            type="button"
+            className="btn btn-outline-info"
+            onClick={() => setShowPassword((previous) => !previous)}
+            aria-label={showPassword ? "Hide password" : "Show password"}
+            title={showPassword ? "Hide password" : "Show password"}
+        >
+            <i className={`bi ${showPassword ? "bi-eye-slash" : "bi-eye"}`}></i>
+        </button>
+    </div>
+</div>
 <div className="col-12 mt-5">
   <h6 className="fw-bold text-light mb-2">
     Additional Employee Details
@@ -1470,11 +1578,21 @@ muiTableBodyRowProps={{
                   </form>
                 )}
 
-                {message && (
-                  <div className="alert alert-info">
-                    {message}
-                  </div>
-                )}
+               {message && (
+  <div
+    className="alert alert-info alert-dismissible fade show d-flex justify-content-between align-items-center"
+    role="alert"
+  >
+    <span>{message}</span>
+
+    <button
+      type="button"
+      className="btn-close ms-3"
+      aria-label="Close"
+      onClick={() => setMessage("")}
+    />
+  </div>
+)}
 
                 {/* Employee List */}
                 <h6 className="fw-bold mb-3">Employee Records</h6>
@@ -1508,19 +1626,19 @@ muiTableBodyRowProps={{
                  { accessorKey: "name", header: "Name" },
                       { accessorKey: "email", header: "Email" },
                       { accessorKey: "phone", header: "Phone" },
-                      { accessorKey: "department", header: "Department" },
+{
+    accessorKey: "gender",
+    header: "Gender",
+    Cell: ({ row }) =>
+        row.original.gender ||
+        row.original.employeeDetails?.gender ||
+        "—"
+},                      { accessorKey: "department", header: "Department" },
                       { accessorKey: "designation", header: "Designation" },
-                      {
+{
     accessorKey: "joiningDate",
     header: "Joining Date",
-    Cell: ({ cell }) => {
-        const value = cell.getValue();
-
-        return value
-            ? new Date(`${String(value).slice(0, 10)}T00:00:00`)
-                .toLocaleDateString("en-IN")
-            : "--";
-    }
+    Cell: ({ cell }) => formatDate(cell.getValue())
 },
                       {
                         accessorKey: "status",

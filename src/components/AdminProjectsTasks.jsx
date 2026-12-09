@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { MaterialReactTable } from "material-react-table";
 import { api } from "../services/api";
+import ReadMoreText from "./ReadMoreText";
 import "./AdminProjectsTasks.css";
 
 const emptyProject = {
@@ -759,18 +760,32 @@ const closeScreenshotPreview = () => {
   accessorFn: (row) =>
     formatTaskDate(row.employeeSubmittedAt),
 },
-    {
-      id: "employeeUpdate",
-      accessorFn: (row) =>
-        row.employeeMessage || row.employeeUpdate || row.workUpdate || "No employee update submitted.",
-      header: "Employee Update",
-      enableColumnFilter: false,
-      Cell: ({ row }) => (
-        <div className="admin-task-employee-update">
-          {row.original.employeeMessage || row.original.employeeUpdate || row.original.workUpdate || "No employee update submitted."}
-        </div>
-      ),
-    },
+    
+{
+  id: "employeeUpdate",
+  accessorFn: (row) =>
+    row.employeeMessage ||
+    row.employeeUpdate ||
+    row.workUpdate ||
+    "No employee update submitted.",
+  header: "Employee Update",
+  enableColumnFilter: false,
+
+  Cell: ({ row }) => (
+    <div className="admin-task-employee-update">
+      <ReadMoreText
+        text={
+          row.original.employeeMessage ||
+          row.original.employeeUpdate ||
+          row.original.workUpdate ||
+          "No employee update submitted."
+        }
+        maxLength={70}
+      />
+    </div>
+  ),
+},
+
     {
   accessorKey: "screenshots",
   header: "Screenshots",

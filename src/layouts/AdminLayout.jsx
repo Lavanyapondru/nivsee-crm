@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 import { Outlet, useNavigate, useLocation } from "react-router-dom";
 
@@ -5,7 +6,6 @@ function AdminLayout() {
     const navigate = useNavigate();
     const location = useLocation();
 
-    // Manage the active sidebar module
     const [activeModule, setActiveModule] = useState("Dashboard");
 
     const menuItems = [
@@ -20,36 +20,32 @@ function AdminLayout() {
         { name: "Reports", icon: "bi-bar-chart" }
     ];
 
-    // Handle sidebar navigation
     const handleMenuClick = (moduleName) => {
         setActiveModule(moduleName);
 
-        // Dashboard modules are currently managed inside AdminDashboard
         if (location.pathname !== "/admin/dashboard") {
             navigate("/admin/dashboard");
         }
     };
 
-    // Admin logout
     const handleLogout = () => {
         localStorage.removeItem("nivsee_admin_token");
         localStorage.removeItem("nivsee_admin_session");
-
         navigate("/login/admin", { replace: true });
     };
 
     return (
-        <div className="container-fluid admin-dashboard">
-            <div className="row min-vh-100">
+        <div className="admin-dashboard">
 
-                {/* Admin Sidebar */}
-                <aside className="col-md-3 col-lg-2 admin-sidebar">
+            {/* Fixed Sidebar */}
+            <aside className="admin-sidebar">
 
-                    <h4 className="mb-4">
-                        <i className="bi bi-grid-1x2-fill me-2"></i>
-                        NIVSEE CRM
-                    </h4>
+                <h4 className="mb-4">
+                    <i className="bi bi-grid-1x2-fill me-2"></i>
+                    NIVSEE CRM
+                </h4>
 
+                <div className="admin-sidebar-menu">
                     {menuItems.map((item) => (
                         <button
                             key={item.name}
@@ -63,7 +59,9 @@ function AdminLayout() {
                             {item.name}
                         </button>
                     ))}
+                </div>
 
+                <div className="admin-sidebar-footer">
                     <hr className="admin-divider" />
 
                     <button
@@ -74,22 +72,20 @@ function AdminLayout() {
                         <i className="bi bi-box-arrow-right me-2"></i>
                         Logout
                     </button>
+                </div>
 
-                </aside>
+            </aside>
 
-                {/* Right-side content */}
-                <main className="col-md-9 col-lg-10 admin-main">
+            {/* Independently Scrollable Main Content */}
+            <main className="admin-main">
+                <Outlet
+                    context={{
+                        activeModule,
+                        setActiveModule
+                    }}
+                />
+            </main>
 
-                    <Outlet
-                        context={{
-                            activeModule,
-                            setActiveModule
-                        }}
-                    />
-
-                </main>
-
-            </div>
         </div>
     );
 }

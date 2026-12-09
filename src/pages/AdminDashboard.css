@@ -1,17 +1,75 @@
+/* Prevent browser-level scrolling */
+/* html,
+body,
+#root {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+} */
+
+/* Main dashboard layout */
 .admin-dashboard {
-  min-height: 100vh;
+  display: flex;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
   background: var(--navy);
   color: var(--white);
 }
 
 /* Sidebar */
+
+/* Fixed sidebar */
 .admin-sidebar {
-  min-height: 100vh;
-  background: var(--navy-light);
-  border-right: 1px solid rgba(89, 242, 254, 0.15);
-  padding: 24px 16px;
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 280px;
+  height: 100vh;
+  height: 100dvh;
+  padding: 20px 15px;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  overflow-x: hidden;
+  z-index: 1000;
+  background: var(--navy);
+  box-sizing: border-box;
 }
 
+/* Sidebar navigation */
+.admin-sidebar-menu {
+  flex: 1;
+}
+
+/* Logout stays at bottom */
+.admin-sidebar-footer {
+  margin-top: auto;
+  padding-top: 15px;
+}
+
+/* Right-side content */
+.admin-main {
+  margin-left: 280px;
+  width: calc(100% - 280px);
+  height: 100vh;
+  height: 100dvh;
+  min-width: 0;
+  min-height: 0;
+  padding: 20px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  box-sizing: border-box;
+  background: var(--navy);
+}
+
+/* Dashboard content */
+.admin-dashboard-content {
+  width: 100%;
+  min-width: 0;
+}
 .admin-brand {
   color: var(--cyan);
   font-weight: 800;
@@ -41,10 +99,11 @@
 }
 
 /* Main content */
-.admin-main {
-  background: var(--navy);
-  min-height: 100vh;
-  padding: 30px;
+.admin-main-content {
+  margin-left: 280px;
+  height: 100vh;
+  overflow-y: auto;
+  overflow-x: hidden;
 }
 
 .admin-muted {
@@ -561,7 +620,7 @@
 .admin-dashboard .MuiTablePagination-selectLabel,
 .admin-dashboard .MuiTablePagination-displayedRows,
 .admin-dashboard .MuiTablePagination-select {
-  color: rgb(0, 0, 0) !important;
+  color: white !important;
 }
 
 /* Rows per page dropdown icon */

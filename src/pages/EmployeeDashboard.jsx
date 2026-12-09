@@ -186,6 +186,29 @@ const buildRingSegments = (record, endPoint, shiftMs) => {
 
   return segments;
 };
+
+const formatDateOnly = (value) => {
+  if (!value) return "--";
+
+  // MySQL DATE returned as YYYY-MM-DD
+  if (/^\d{4}-\d{2}-\d{2}$/.test(String(value))) {
+    return value;
+  }
+
+  // Timestamp: convert to local calendar date
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) {
+    return "--";
+  }
+
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+
+  return `${year}-${month}-${day}`;
+};
+
 /* ---------- Component ---------- */
 export default function EmployeeDashboard() {
   const navigate = useNavigate();
@@ -1674,12 +1697,14 @@ const ringR = 92;
               <span>Phone Number</span>
               <strong>{employeeProfile.phone || "--"}</strong>
             </div>
+<div className="profile-detail">
+  <span>Date of Birth</span>
+  <strong>{formatDateOnly(employeeProfile.dateOfBirth)}</strong>
+</div>
 
             <div className="profile-detail">
-              <span>Date of Birth</span>
-              <strong>{employeeProfile.dateOfBirth
-                ? String(employeeProfile.dateOfBirth).slice(0, 10)
-                : "--"}</strong>
+              <span>Gender</span>
+              <strong>{employeeProfile.gender || "--"}</strong>
             </div>
 
             <div className="profile-detail">
