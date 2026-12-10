@@ -380,3 +380,385 @@
     transition: none !important;
   }
 }
+
+
+/* =================================
+   ADMIN UPDATE CATEGORY SECTION
+================================= */
+
+.admin-category-row {
+  margin-top: 12px;
+  row-gap: 14px;
+}
+
+.admin-category-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 76px;
+  padding: 16px 12px;
+  margin: 0;
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  border-radius: 12px;
+  background: #172536;
+  color: #cbd5e1;
+  cursor: pointer;
+  transition: all 0.25s ease;
+  user-select: none;
+}
+
+/* Hide the default radio button */
+.admin-category-card input[type="radio"] {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Category icon */
+.admin-category-card i {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  min-width: 38px;
+  border-radius: 10px;
+  background: rgba(45, 212, 191, 0.10);
+  color: #5eead4 !important;
+  font-size: 18px !important;
+  transition: all 0.25s ease;
+}
+
+/* Category name */
+.admin-category-card span {
+  font-size: 14px;
+  font-weight: 600;
+  color: #cbd5e1;
+  line-height: 1.4;
+  text-align: left;
+}
+
+/* Hover */
+.admin-category-card:hover {
+  border-color: rgba(45, 212, 191, 0.55);
+  background: #1c3042;
+  transform: translateY(-2px);
+}
+
+/* Selected category */
+.admin-category-card.active {
+  border: 1px solid #2dd4bf;
+  background: rgba(20, 184, 166, 0.13);
+  box-shadow: 0 0 0 2px rgba(45, 212, 191, 0.08);
+}
+
+/* Selected icon */
+.admin-category-card.active i {
+  background: #0f766e;
+  color: #ffffff !important;
+}
+
+/* Selected text */
+.admin-category-card.active span {
+  color: #5eead4;
+}
+
+/* Keyboard accessibility */
+.admin-category-card:has(input:focus-visible) {
+  outline: 2px solid #5eead4;
+  outline-offset: 3px;
+}
+
+/* Responsive */
+@media (max-width: 767px) {
+  .admin-category-card {
+    min-height: 66px;
+    justify-content: flex-start;
+    padding: 12px;
+  }
+}
+
+@media (max-width: 400px) {
+  .admin-category-card span {
+    font-size: 13px;
+  }
+}
+
+
+/* =====================================
+   GREETINGS & WISHES FORM
+===================================== */
+
+.greeting-form-section .form-control {
+  min-height: 44px;
+  border-radius: 8px;
+}
+
+.greeting-form-section .form-control:focus {
+  border-color: #0dcaf0;
+  box-shadow: 0 0 0 0.2rem rgba(13, 202, 240, 0.15);
+}
+
+/* Image Preview */
+
+.greeting-preview-card {
+  background: #1c222b;
+  border-color: #343a40 !important;
+  border-radius: 12px;
+}
+
+.greeting-preview-image {
+  display: block;
+  max-width: 100%;
+  max-height: 350px;
+  object-fit: contain;
+  margin: 0 auto;
+  border-radius: 8px;
+}
+
+/* Responsive Category Cards */
+
+@media (max-width: 767px) {
+  .admin-category-card {
+    min-height: 65px;
+    justify-content: flex-start;
+  }
+}
+
+@media (max-width: 575px) {
+  .admin-category-row > div {
+    width: 100%;
+  }
+}
+
+/* =========================================
+   UPDATE CATEGORY CARDS
+========================================= */
+
+.admin-category-row {
+  width: 100%;
+}
+
+.admin-category-card {
+  min-height: 66px;
+  width: 100%;
+  padding: 14px 12px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+
+  background: #20242e;
+  color: #e8edf3;
+  border: 1px solid #343b49;
+  border-radius: 10px;
+
+  cursor: pointer;
+  transition: background 0.25s ease,
+              border-color 0.25s ease,
+              transform 0.25s ease,
+              box-shadow 0.25s ease;
+}
+
+.admin-category-card:hover {
+  background: #173b4b;
+  border-color: #0dcaf0;
+  transform: translateY(-2px);
+}
+
+.admin-category-card.active {
+  background: #124256;
+  border: 1px solid #0dcaf0;
+  color: #ffffff;
+  box-shadow: 0 0 12px rgba(13, 202, 240, 0.12);
+}
+
+.admin-category-card input {
+  accent-color: #0dcaf0;
+  cursor: pointer;
+}
+
+.admin-category-card i {
+  color: #0dcaf0 !important;
+  transition: transform 0.25s ease;
+}
+
+.admin-category-card:hover i {
+  transform: scale(1.12);
+}
+
+.admin-category-card span {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* =========================================
+   GREETINGS & WISHES FORM
+========================================= */
+
+.greeting-form-section {
+  animation: greetingFadeIn 0.4s ease;
+}
+
+.greeting-form-section .form-label {
+  color: #e8f3f8;
+  font-weight: 600;
+  margin-bottom: 9px;
+}
+
+.greeting-form-section .form-control {
+  background-color: #103448;
+  color: #f1f7fa;
+  border: 1px solid #31576a;
+  border-radius: 8px;
+  min-height: 42px;
+  transition: border-color 0.25s ease,
+              box-shadow 0.25s ease;
+}
+
+.greeting-form-section .form-control::placeholder {
+  color: #8ca9b8;
+}
+
+.greeting-form-section .form-control:focus {
+  background-color: #103448;
+  color: #ffffff;
+  border-color: #0dcaf0;
+  box-shadow: 0 0 0 3px rgba(13, 202, 240, 0.12);
+}
+
+/* File input */
+
+.greeting-form-section input[type="file"] {
+  padding: 7px;
+  cursor: pointer;
+}
+
+.greeting-form-section input[type="file"]::file-selector-button {
+  background: #dcecf2;
+  color: #183747;
+  border: none;
+  border-radius: 5px;
+  padding: 7px 12px;
+  margin-right: 12px;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.greeting-form-section input[type="file"]::file-selector-button:hover {
+  background: #0dcaf0;
+}
+
+/* =========================================
+   GREETING IMAGE PREVIEW
+========================================= */
+
+.greeting-preview-card {
+  background: #0b2b3d;
+  border: 1px solid #286176 !important;
+  border-radius: 12px;
+  padding: 18px;
+  animation: greetingFadeIn 0.4s ease;
+  transition: border-color 0.25s ease,
+              box-shadow 0.25s ease;
+}
+
+.greeting-preview-card:hover {
+  border-color: #0dcaf0 !important;
+  box-shadow: 0 5px 18px rgba(13, 202, 240, 0.08);
+}
+
+.greeting-preview-image {
+  display: block;
+  max-width: 100%;
+  max-height: 380px;
+  object-fit: contain;
+  margin: 0 auto;
+  border-radius: 9px;
+  animation: greetingImageIn 0.4s ease;
+}
+
+/* Remove image button */
+
+.greeting-preview-card .btn-outline-danger {
+  transition: all 0.25s ease;
+}
+
+.greeting-preview-card .btn-outline-danger:hover {
+  transform: translateY(-2px);
+}
+
+/* =========================================
+   GREETING ANIMATIONS
+========================================= */
+
+@keyframes greetingFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes greetingImageIn {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* Respect reduced-motion preferences */
+
+@media (prefers-reduced-motion: reduce) {
+  .greeting-form-section,
+  .greeting-preview-card,
+  .greeting-preview-image {
+    animation: none;
+  }
+
+  .admin-category-card,
+  .greeting-preview-card,
+  .greeting-preview-card button {
+    transition: none;
+  }
+}
+
+/* =========================================
+   RESPONSIVE LAYOUT
+========================================= */
+
+@media (max-width: 991px) {
+  .admin-category-card {
+    min-height: 65px;
+    padding: 12px 8px;
+    gap: 8px;
+  }
+
+  .admin-category-card span {
+    font-size: 13px;
+  }
+}
+
+@media (max-width: 767px) {
+  .admin-category-row > div {
+    width: 50%;
+  }
+}
+
+@media (max-width: 480px) {
+  .admin-category-row > div {
+    width: 100%;
+  }
+}

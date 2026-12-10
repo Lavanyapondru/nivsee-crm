@@ -755,7 +755,12 @@ addEmployee: async (formData) => {
 // ADMIN UPDATES
 // ============================================
 
-// Send an update to all employees or one employee
+
+// ============================================
+// ADMIN UPDATES API
+// Supports JSON and FormData requests
+// ============================================
+
 sendAdminUpdate: async (updateData) => {
     const token = localStorage.getItem("nivsee_admin_token");
 
@@ -763,15 +768,26 @@ sendAdminUpdate: async (updateData) => {
         throw new Error("Admin token not found. Please login again.");
     }
 
+    // Check whether request contains FormData
+    const isFormData = updateData instanceof FormData;
+
     const response = await fetch(
         `${API_URL}/api/admin/updates`,
         {
             method: "POST",
+
             headers: {
-                "Content-Type": "application/json",
+                // Browser automatically sets multipart boundary for FormData
+                ...(isFormData
+                    ? {}
+                    : { "Content-Type": "application/json" }),
+
                 Authorization: `Bearer ${token}`
             },
-            body: JSON.stringify(updateData)
+
+            body: isFormData
+                ? updateData
+                : JSON.stringify(updateData)
         }
     );
 
@@ -785,6 +801,7 @@ sendAdminUpdate: async (updateData) => {
 
     return data;
 },
+
  
 
 // Update employee using Node.js + MySQL backend

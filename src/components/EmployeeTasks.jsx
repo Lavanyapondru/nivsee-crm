@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { MaterialReactTable } from "material-react-table";
 import { api } from "../services/api";
+import { createPortal } from "react-dom";
 import "./EmployeeTaks.css";
 
 const getStatusClass = (status) =>
@@ -38,6 +39,87 @@ const getTaskDateKey = (value) => {
 
   return `${year}-${month}-${day}`;
 };
+
+
+
+const ReadMoreText = ({ text, maxLength = 35 }) => {
+  const [showModal, setShowModal] = useState(false);
+
+  if (!text) return "-";
+
+  const content = String(text);
+  const isLong = content.length > maxLength;
+
+  return (
+    <>
+      <div className="read-more-cell">
+        <span>
+          {isLong
+            ? `${content.slice(0, maxLength)}...`
+            : content}
+        </span>
+
+        {isLong && (
+          <button
+            type="button"
+            className="read-more-btn"
+            onClick={(event) => {
+              event.stopPropagation();
+              setShowModal(true);
+            }}
+          >
+            Read more
+          </button>
+        )}
+      </div>
+
+      {showModal &&
+        createPortal(
+          <div
+            className="task-description-overlay"
+            onMouseDown={(event) => {
+              if (event.target === event.currentTarget) {
+                setShowModal(false);
+              }
+            }}
+          >
+            <div
+              className="task-description-modal"
+              role="dialog"
+              aria-modal="true"
+            >
+              <div className="task-description-header">
+                <h5>Complete Task Description</h5>
+
+                <button
+                  type="button"
+                  onClick={() => setShowModal(false)}
+                >
+                  &times;
+                </button>
+              </div>
+
+              <div className="task-description-content">
+                {content}
+              </div>
+
+              <div className="task-description-footer">
+                <button
+                  type="button"
+                  onClick={() => setShowModal(false)}
+                >
+                  Close
+                </button>
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
+    </>
+  );
+};
+
+
 const EmployeeTasks = () => {
   const [tasks, setTasks] = useState([]);
   const [drafts, setDrafts] = useState({});
@@ -398,17 +480,22 @@ const columns = [
 },
 
   // 2. TASK DETAILS
-  {
-    accessorKey: "taskName",
-    header: "Task Details",
-    size: 240,
-    Cell: ({ row }) => (
-      <div className="employee-mrt-task-details">
-        <strong>{row.original.taskName}</strong>
-        <p>{row.original.description || "No description provided."}</p>
-      </div>
-    ),
-  },
+{
+  accessorKey: "taskName",
+  header: "Task Details",
+  size: 240,
+  Cell: ({ row }) => (
+    <div className="employee-mrt-task-details">
+      <strong>{row.original.taskName}</strong>
+
+      <ReadMoreText
+        text={row.original.description || "No description provided."}
+        maxLength={35}
+      />
+    </div>
+  ),
+},
+
 
   // 3. PROJECT
   {

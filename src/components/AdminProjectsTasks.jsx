@@ -770,20 +770,17 @@ const closeScreenshotPreview = () => {
     "No employee update submitted.",
   header: "Employee Update",
   enableColumnFilter: false,
-
-  Cell: ({ row }) => (
-    <div className="admin-task-employee-update">
-      <ReadMoreText
-        text={
-          row.original.employeeMessage ||
-          row.original.employeeUpdate ||
-          row.original.workUpdate ||
-          "No employee update submitted."
-        }
-        maxLength={70}
-      />
-    </div>
-  ),
+Cell: ({ row }) => (
+  <ReadMoreText
+    text={
+      row.original.employeeMessage ||
+      row.original.employee_message ||
+      row.original.employeeUpdate ||
+      "-"
+    }
+    maxLength={35}
+  />
+),
 },
 
     {

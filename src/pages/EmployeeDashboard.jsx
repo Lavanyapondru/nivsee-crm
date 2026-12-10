@@ -1204,7 +1204,7 @@ const ringR = 92;
   onClick={handleCheckIn}
   disabled={!canCheckIn}
 >
-  <LogIn size={18} /> Check In
+  <LogIn size={18} /> Login
 </button>
         <button
           type="button"
@@ -1229,7 +1229,7 @@ const ringR = 92;
   onClick={handleCheckOut}
   disabled={!checkedIn || checkedOut || !hasValidCheckIn}
 >
-  <LogOut size={18} /> Check Out
+  <LogOut size={18} />  Logout
 </button>
       </div>
 
@@ -1268,7 +1268,7 @@ const ringR = 92;
         </li>
 
         <li>
-          <span>Check-In</span>
+          <span>Login Time</span>
           <b>
             {todayRecord?.checkInTime ||
               (typeof todayRecord?.checkIn === "number"
@@ -1278,7 +1278,7 @@ const ringR = 92;
         </li>
 
         <li>
-          <span>Check-Out</span>
+          <span>Logout Time</span>
           <b>
             {todayRecord?.checkOutTime ||
               (typeof todayRecord?.checkOut === "number"
@@ -1288,7 +1288,7 @@ const ringR = 92;
         </li>
 
         <li>
-          <span>Expected Out (9 hrs)</span>
+          <span>Expected Logout (9 hrs)</span>
           <b>{formatTime(expectedOut)}</b>
         </li>
 

@@ -81,6 +81,10 @@ function AdminDailyWorkReports() {
 const today = getLocalDateKey();
 
 const [reports, setReports] = useState([]);
+
+const [employees, setEmployees] = useState([]);
+const [attendanceRecords, setAttendanceRecords] = useState([]);
+
 const [totalEmployees, setTotalEmployees] = useState(0);
 const [workingEmployeeIds, setWorkingEmployeeIds] = useState([]);
 
@@ -111,9 +115,23 @@ const loadReports = useCallback(async (showRefresh = false) => {
         api.getAllWorkUpdates(),
       ]);
 
-    setTotalEmployees(
-      Array.isArray(employeeData) ? employeeData.length : 0
-    );
+      console.log("EMPLOYEE API RESPONSE:", employeeData);
+console.log("FIRST EMPLOYEE OBJECT:", employeeData?.[0]);
+
+console.log("ATTENDANCE EMPLOYEE ID:", attendanceData?.[0]?.employeeId);
+console.log("EMPLOYEE DATABASE ID:", employeeData?.[0]?.id);
+
+   
+setEmployees(Array.isArray(employeeData) ? employeeData : []);
+
+setAttendanceRecords(
+  Array.isArray(attendanceData) ? attendanceData : []
+);
+
+setTotalEmployees(
+  Array.isArray(employeeData) ? employeeData.length : 0
+);
+
 
     const attendance = Array.isArray(attendanceData)
       ? attendanceData
@@ -152,54 +170,209 @@ const loadReports = useCallback(async (showRefresh = false) => {
 
     setWorkingEmployeeIds(workingIds);
 
-    const reportData = Array.isArray(reportResponse.data)
-      ? reportResponse.data
-      : [];
+   const reportData = Array.isArray(reportResponse.data)
+  ? reportResponse.data
+  : [];
 
-    setReports(reportData);
-  } catch (err) {
-    console.error("Admin Work Updates Error:", err);
-    setError(err.message || "Unable to load work updates.");
-    setReports([]);
-    setWorkingEmployeeIds([]);
-  } finally {
+setReports(reportData);
+ } catch (err) {
+  console.error("Admin Work Updates Error:", err);
+
+  setError(err.message || "Unable to load work updates.");
+
+  setReports([]);
+  setWorkingEmployeeIds([]);
+  setEmployees([]);
+  setAttendanceRecords([]);
+}finally {
     setLoading(false);
     setRefreshing(false);
   }
 }, [today]);
 
-useEffect(() => {
-  loadReports();
-}, [loadReports]);
+
   useEffect(() => {
     loadReports();
   }, [loadReports]);
 
-  const todayReports = useMemo(() => {
-  return reports.filter(
-    (report) =>
-      String(report.report_date).slice(0, 10) === today
+
+
+
+const buildWorkRows = (dateFilter) => {
+  const attendanceRows = attendanceRecords
+    .filter((record) => {
+      const attendanceDate = String(
+        record.date ||
+        record.attendance_date ||
+        record.attendanceDate ||
+        ""
+      ).slice(0, 10);
+
+      const checkIn =
+        record.checkIn ||
+        record.check_in ||
+        record.check_in_time;
+
+      return dateFilter(attendanceDate) && Boolean(checkIn);
+    })
+    .map((record) => {
+      const employeeId = String(
+        record.employeeId ||
+        record.employee_id ||
+        record.employeeRecordId ||
+        ""
+      );
+
+      const attendanceDate = String(
+        record.date ||
+        record.attendance_date ||
+        record.attendanceDate ||
+        ""
+      ).slice(0, 10);
+
+      const matchedReport = reports.find((report) => {
+        const reportEmployeeId = String(
+          report.employee_id || report.employeeId || ""
+        );
+
+        const reportDate = String(report.report_date || "").slice(0, 10);
+
+        return (
+          reportEmployeeId === employeeId &&
+          reportDate === attendanceDate
+        );
+      });
+
+    const employee = employees.find(
+  (item) => String(item.id) === employeeId
+);
+
+      return {
+        ...(matchedReport || {}),
+        employee_id: employeeId,
+        employeeName:
+          matchedReport?.employeeName ||
+          record.employeeName ||
+          employee?.name ||
+          "Unknown Employee",
+        employeeCode:
+          matchedReport?.employeeCode ||
+          record.employeeCode ||
+          employee?.employeeCode ||
+          employee?.employee_code ||
+          "-",
+        employeeEmail:
+          matchedReport?.employeeEmail ||
+          employee?.email ||
+          "-",
+        department:
+          matchedReport?.department ||
+          record.department ||
+          employee?.department ||
+          "-",
+        designation:
+          matchedReport?.designation ||
+          record.designation ||
+          employee?.designation ||
+          "-",
+        report_date: attendanceDate,
+        entries: matchedReport?.entries || [],
+        status: matchedReport ? "Submitted" : "Pending",
+        isPending: !matchedReport,
+      };
+    });
+
+  // Keep existing submitted reports even if an attendance
+  // record is not available for that employee/date.
+  const attendanceKeys = new Set(
+    attendanceRows.map(
+      (row) => `${row.employee_id}_${row.report_date}`
+    )
   );
-}, [reports, today]);
+
+  const unmatchedSubmittedReports = reports
+    .filter((report) => {
+      const reportDate = String(report.report_date || "").slice(0, 10);
+      const employeeId = String(
+        report.employee_id || report.employeeId || ""
+      );
+
+      return (
+        dateFilter(reportDate) &&
+        !attendanceKeys.has(`${employeeId}_${reportDate}`)
+      );
+    })
+    .map((report) => ({
+      ...report,
+      status: "Submitted",
+      isPending: false,
+    }));
+
+  return [...attendanceRows, ...unmatchedSubmittedReports];
+};
+
+console.log("FIRST EMPLOYEE:", employees?.[0]);
+
+console.log(
+  "ALL EMPLOYEE IDs:",
+  employees?.map((emp) => ({
+    id: emp.id,
+    name: emp.name,
+    employeeCode: emp.employeeCode
+  }))
+);
+
+console.log(
+  "ALL ATTENDANCE IDs:",
+  attendanceRecords?.map((att) => ({
+    employeeId: att.employeeId,
+    employeeCode: att.employeeCode,
+    employeeName: att.employeeName,
+    date: att.date
+  }))
+);
+
+const todayReports = useMemo(() => {
+  return buildWorkRows((date) => date === today);
+}, [attendanceRecords, reports, employees, today]);
 
 const previousReports = useMemo(() => {
-  return reports.filter((report) => {
-    const reportDate = String(report.report_date).slice(0, 10);
+  return buildWorkRows((date) => {
+    if (!date || date >= today) return false;
 
-    // Exclude today's reports from previous history
-    if (reportDate >= today) return false;
-
-    if (historyFromDate && reportDate < historyFromDate) {
+    if (historyFromDate && date < historyFromDate) {
       return false;
     }
 
-    if (historyToDate && reportDate > historyToDate) {
+    if (historyToDate && date > historyToDate) {
       return false;
     }
 
     return true;
   });
-}, [reports, today, historyFromDate, historyToDate]);
+}, [
+  attendanceRecords,
+  reports,
+  employees,
+  today,
+  historyFromDate,
+  historyToDate,
+]);
+
+// ADD CONSOLE LOGS HERE
+console.log("Today's Work Rows:", todayReports);
+console.log("Previous Work Rows:", previousReports);
+
+console.log(
+  "Today's Pending Rows:",
+  todayReports.filter((row) => row.isPending)
+);
+
+console.log(
+  "Previous Pending Rows:",
+  previousReports.filter((row) => row.isPending)
+);
+
 
 const searchedTodayReports = useMemo(() => {
   const search = employeeSearch.trim().toLowerCase();
@@ -312,6 +485,27 @@ Cell: ({ row }) => {
         size: 120,
         Cell: ({ cell }) => formatDate(cell.getValue()),
       },
+
+{
+  accessorKey: "status",
+  header: "Report Status",
+  size: 130,
+  enableSorting: true,
+  Cell: ({ row }) => {
+    const isPending = row.original.isPending;
+
+    return (
+      <span
+        className={`work-report-status ${
+          isPending ? "pending" : "submitted"
+        }`}
+      >
+        {isPending ? "Pending" : "Submitted"}
+      </span>
+    );
+  },
+},
+
       {
         accessorKey: "submitted_at",
         header: "Submitted At",
@@ -328,22 +522,33 @@ Cell: ({ row }) => {
           </span>
         ),
       },
-      {
-        id: "action",
-        header: "Action",
-        size: 110,
-        enableSorting: false,
-        Cell: ({ row }) => (
-          <button
-            type="button"
-            className="work-update-view-btn"
-            onClick={() => setSelectedReport(row.original)}
-          >
-            <Eye size={15} />
-            View 9 Reports
-          </button>
-        ),
-      },
+     
+{
+  id: "action",
+  header: "Action",
+  size: 150,
+  enableSorting: false,
+  Cell: ({ row }) => (
+    row.original.isPending ? (
+      <Link
+        to={`/admin/employees/${row.original.employee_id}?tab=Work%20Reports`}
+        className="work-update-view-btn"
+      >
+        Pending Reports
+      </Link>
+    ) : (
+      <button
+        type="button"
+        className="work-update-view-btn"
+        onClick={() => setSelectedReport(row.original)}
+      >
+        <Eye size={15} />
+        View Report
+      </button>
+    )
+  ),
+},
+
     ],
     []
   );

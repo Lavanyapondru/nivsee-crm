@@ -4,6 +4,7 @@ import { createPortal } from "react-dom";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { MaterialReactTable } from "material-react-table";
 import { api } from "../services/api";
+import ReadMoreText from "../components/ReadMoreText";
 import "./EmployeeProfile.css";
 
 const tabs = [
@@ -412,12 +413,19 @@ const employeeTaskColumns = [
         id: "deadline",
         header: "Deadline",
     },
-    {
-        accessorKey: "employee_message",
-        header: "Employee Update",
-        size: 250,
-        Cell: ({ cell }) => cell.getValue() || "--",
-    },
+  
+{
+    accessorKey: "employee_message",
+    header: "Employee Update",
+    size: 250,
+    Cell: ({ cell }) => (
+        <ReadMoreText
+            text={cell.getValue()}
+            maxLength={35}
+        />
+    ),
+},
+
 
 {
     accessorKey: "estimated_hours",

@@ -1,5 +1,5 @@
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../services/api";
 import "./AdminUpdates.css";
 
@@ -12,6 +12,7 @@ const INITIAL_FORM = {
   time: "",
   locationType: "",
   locationDescription: "",
+  occasion: "",
   message: "",
 };
 
@@ -22,6 +23,11 @@ const CATEGORY_OPTIONS = [
     value: "client_discussion",
     label: "Client Discussion",
     icon: "bi-briefcase",
+  },
+    {
+    value: "greetings_wishes",
+    label: "Greetings & Wishes",
+    icon: "bi-gift",
   },
 ];
 
@@ -61,6 +67,18 @@ const AdminUpdates = () => {
 
   const [successMessage, setSuccessMessage] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
+  const [greetingImage, setGreetingImage] = useState(null);
+  const [imagePreview, setImagePreview] = useState("");
+  const greetingImageInputRef = useRef(null);
+
+  // Clean up image preview URL.
+useEffect(() => {
+  return () => {
+    if (imagePreview) {
+      URL.revokeObjectURL(imagePreview);
+    }
+  };
+}, [imagePreview]);
 
   // Load active employees.
   const loadEmployees = async () => {
@@ -156,18 +174,53 @@ const AdminUpdates = () => {
     setErrorMessage("");
   };
 
+  // Handle greeting image upload.
+const handleGreetingImageChange = (event) => {
+  const file = event.target.files?.[0];
+
+  if (!file) return;
+
+  const allowedTypes = ["image/jpeg", "image/png"];
+
+  if (!allowedTypes.includes(file.type)) {
+    setErrorMessage("Only JPG, JPEG and PNG images are allowed.");
+    event.target.value = "";
+    return;
+  }
+
+  if (file.size > 5 * 1024 * 1024) {
+    setErrorMessage("Image size must not exceed 5 MB.");
+    event.target.value = "";
+    return;
+  }
+
+  setGreetingImage(file);
+  setImagePreview(URL.createObjectURL(file));
+
+  setErrorMessage("");
+  setSuccessMessage("");
+};
+
   // Submit update.
-  const handleSubmit = async (event) => {
-    event.preventDefault();
+const handleSubmit = async (event) => {
+  event.preventDefault();
 
-    setSuccessMessage("");
-    setErrorMessage("");
+  setSuccessMessage("");
+  setErrorMessage("");
 
-    if (!form.title.trim()) {
-      setErrorMessage("Please enter an update title.");
-      return;
-    }
+  // Check whether the selected category is Greetings & Wishes
+  const isGreeting = form.category === "greetings_wishes";
 
+  if (!form.title.trim()) {
+    setErrorMessage("Please enter an update title.");
+    return;
+  }
+
+  
+
+  let time24Hour = null;
+
+  if (!isGreeting) {
     if (!form.date) {
       setErrorMessage("Please select the date.");
       return;
@@ -178,7 +231,7 @@ const AdminUpdates = () => {
       return;
     }
 
-    const time24Hour = convertTo24Hour(form.time);
+    time24Hour = convertTo24Hour(form.time);
 
     if (!time24Hour) {
       setErrorMessage(
@@ -201,7 +254,9 @@ const AdminUpdates = () => {
       );
       return;
     }
+  }
 
+  // Keep your remaining validations below this point.
     if (
       form.recipientType === "individual" &&
       !form.employeeCode
@@ -214,29 +269,53 @@ const AdminUpdates = () => {
       setErrorMessage("Please enter the update message.");
       return;
     }
+    // Validate greeting occasion and image
+if (isGreeting && !form.occasion.trim()) {
+  setErrorMessage("Please enter the greeting occasion.");
+  return;
+}
+
+if (isGreeting && !greetingImage) {
+  setErrorMessage("Please upload a greeting card image.");
+  return;
+}
 
     // API payload.
-    const payload = {
-      title: form.title.trim(),
-      message: form.message.trim(),
-      category: form.category,
-      recipientType: form.recipientType,
+ let payload;
 
-      date: form.date,
-      time: time24Hour,
+if (isGreeting) {
+  // FormData is required to send an image file
+  payload = new FormData();
 
-      locationType: form.locationType,
+  payload.append("title", form.title.trim());
+  payload.append("message", form.message.trim());
+  payload.append("category", form.category);
+  payload.append("occasion", form.occasion.trim());
+  payload.append("recipientType", form.recipientType);
+  payload.append("greetingImage", greetingImage);
 
-      locationDescription:
-        form.locationType === "client_location"
-          ? form.locationDescription.trim()
-          : "",
-
-      ...(form.recipientType === "individual" && {
-        employeeCode: form.employeeCode,
-      }),
-    };
-
+  if (form.recipientType === "individual") {
+    payload.append("employeeCode", form.employeeCode);
+  }
+} else {
+  // Keep the existing JSON payload for other categories
+  payload = {
+    title: form.title.trim(),
+    message: form.message.trim(),
+    category: form.category,
+    recipientType: form.recipientType,
+    date: form.date,
+    time: time24Hour,
+    locationType: form.locationType,
+    locationDescription:
+      form.locationType === "client_location"
+        ? form.locationDescription.trim()
+        : "",
+    ...(form.recipientType === "individual" && {
+      employeeCode: form.employeeCode,
+    }),
+  };
+}
     try {
       setSending(true);
 
@@ -247,6 +326,12 @@ const AdminUpdates = () => {
       );
 
       setForm(INITIAL_FORM);
+setGreetingImage(null);
+setImagePreview("");
+
+if (greetingImageInputRef.current) {
+  greetingImageInputRef.current.value = "";
+}
     } catch (error) {
       console.error("Unable to send Admin update:", error);
 
@@ -258,6 +343,18 @@ const AdminUpdates = () => {
       setSending(false);
     }
   };
+
+  const handleReset = () => {
+  setForm(INITIAL_FORM);
+  setGreetingImage(null);
+  setImagePreview("");
+  setErrorMessage("");
+  setSuccessMessage("");
+
+  if (greetingImageInputRef.current) {
+    greetingImageInputRef.current.value = "";
+  }
+};
 
   return (
     <div className="admin-updates-module">
@@ -370,138 +467,212 @@ const AdminUpdates = () => {
               <label className="form-label fw-semibold">
                 Update Category <span className="text-danger">*</span>
               </label>
+<div className="row g-3 admin-category-row">
+  {CATEGORY_OPTIONS.map((category) => (
+    <div className="col-md-3" key={category.value}>
+      <label
+        className={`admin-category-card ${
+          form.category === category.value ? "active" : ""
+        }`}
+      >
+        <input
+          type="radio"
+          name="category"
+          value={category.value}
+          checked={form.category === category.value}
+          onChange={handleChange}
+        />
 
-              <div className="row g-3">
-                {CATEGORY_OPTIONS.map((category) => (
-                  <div className="col-md-4" key={category.value}>
-                    <label
-                      className={`border rounded-3 p-3 d-flex align-items-center gap-2 h-100 ${
-                        form.category === category.value
-                          ? "border-info bg-info bg-opacity-10"
-                          : ""
-                      }`}
-                      style={{ cursor: "pointer" }}
-                    >
-                      <input
-                        type="radio"
-                        name="category"
-                        value={category.value}
-                        checked={form.category === category.value}
-                        onChange={handleChange}
-                      />
+        <i className={`${category.icon} text-info fs-5`}></i>
 
-                      <i className={`${category.icon} text-info fs-5`}></i>
+        <span>{category.label}</span>
+      </label>
+    </div>
+  ))}
+</div>
+ </div>
 
-                      <span className="fw-semibold">
-                        {category.label}
-                      </span>
-                    </label>
-                  </div>
-                ))}
-              </div>
-            </div>
+ {/* Date, Time and Location - Hide for Greetings & Wishes */}
+{form.category !== "greetings_wishes" && (
+  <>
+    <div className="row g-3 mb-4">
 
-            {/* Date, Time and Location - Same Row */}
-            <div className="row g-3 mb-4">
+      {/* Date */}
+      <div className="col-md-4">
+        <label className="form-label fw-semibold">
+          <i className="bi bi-calendar3 text-info me-2"></i>
+          Date <span className="text-danger">*</span>
+        </label>
 
-              {/* Date */}
-              <div className="col-md-4">
-                <label className="form-label fw-semibold">
-                  <i className="bi bi-calendar3 text-info me-2"></i>
-                  Date <span className="text-danger">*</span>
-                </label>
+        <input
+          type="date"
+          name="date"
+          className="form-control"
+          value={form.date}
+          onChange={handleChange}
+          required
+        />
+      </div>
 
-                <input
-                  type="date"
-                  name="date"
-                  className="form-control"
-                  value={form.date}
-                  onChange={handleChange}
-                  required
-                />
-              </div>
+      {/* Time */}
+      <div className="col-md-4">
+        <label className="form-label fw-semibold">
+          <i className="bi bi-clock text-info me-2"></i>
+          Time <span className="text-danger">*</span>
+        </label>
 
-              {/* Time */}
-              <div className="col-md-4">
-                <label className="form-label fw-semibold">
-                  <i className="bi bi-clock text-info me-2"></i>
-                  Time <span className="text-danger">*</span>
-                </label>
+        <input
+          type="text"
+          name="time"
+          className="form-control"
+          placeholder="09:50 AM"
+          value={form.time}
+          onChange={handleChange}
+          pattern="(0?[1-9]|1[0-2]):[0-5][0-9]\s?(AM|PM|am|pm)"
+          title="Enter time in 09:50 AM format"
+          maxLength={8}
+          required
+        />
 
-                <input
-                  type="text"
-                  name="time"
-                  className="form-control"
-                  placeholder="09:50 AM"
-                  value={form.time}
-                  onChange={handleChange}
-                  pattern="(0?[1-9]|1[0-2]):[0-5][0-9]\s?(AM|PM|am|pm)"
-                  title="Enter time in 09:50 AM format"
-                  maxLength={8}
-                  required
-                />
+        <small className="text-secondary">
+          Example: 09:50 AM
+        </small>
+      </div>
 
-                <small className="text-secondary">
-                  Example: 09:50 AM
-                </small>
-              </div>
+      {/* Location */}
+      <div className="col-md-4">
+        <label className="form-label fw-semibold">
+          <i className="bi bi-geo-alt text-info me-2"></i>
+          Location <span className="text-danger">*</span>
+        </label>
 
-              {/* Location */}
-              <div className="col-md-4">
-                <label className="form-label fw-semibold">
-                  <i className="bi bi-geo-alt text-info me-2"></i>
-                  Location <span className="text-danger">*</span>
-                </label>
+        <select
+          name="locationType"
+          className="form-select"
+          value={form.locationType}
+          onChange={handleLocationChange}
+          required
+        >
+          <option value="">Select Location</option>
 
-                <select
-                  name="locationType"
-                  className="form-select"
-                  value={form.locationType}
-                  onChange={handleLocationChange}
-                  required
-                >
-                  <option value="">Select Location</option>
+          {LOCATION_OPTIONS.map((location) => (
+            <option key={location.value} value={location.value}>
+              {location.label}
+            </option>
+          ))}
+        </select>
+      </div>
+    </div>
 
-                  {LOCATION_OPTIONS.map((location) => (
-                    <option
-                      key={location.value}
-                      value={location.value}
-                    >
-                      {location.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
+    {/* Client Location Description */}
+    {form.locationType === "client_location" && (
+      <div className="mb-4">
+        <label className="form-label fw-semibold">
+          <i className="bi bi-pin-map-fill text-info me-2"></i>
+          Client Location Description
+          <span className="text-danger"> *</span>
+        </label>
 
-            </div>
+        <textarea
+          name="locationDescription"
+          className="form-control"
+          rows="3"
+          placeholder="Enter client name, address, building name, area, or meeting location..."
+          value={form.locationDescription}
+          onChange={handleChange}
+          required
+        />
 
-            {/* Client Location Description - Only for Client Location */}
-            {form.locationType === "client_location" && (
-              <div className="mb-4">
+        <small className="text-secondary">
+          Enter the complete client location details.
+        </small>
+      </div>
+    )}
+  </>
+)}
 
-                <label className="form-label fw-semibold">
-                  <i className="bi bi-pin-map-fill text-info me-2"></i>
-                  Client Location Description
-                  <span className="text-danger"> *</span>
-                </label>
+         
+          
+          {/* Greetings & Wishes Form */}
+{form.category === "greetings_wishes" && (
+<div className="row g-4 mb-4 greeting-form-section">
+    {/* Occasion */}
+    <div className="col-md-6">
+      <label className="form-label fw-semibold">
+        <i className="bi bi-gift text-info me-2"></i>
+        Occasion <span className="text-danger">*</span>
+      </label>
 
-                <textarea
-                  name="locationDescription"
-                  className="form-control"
-                  rows="3"
-                  placeholder="Enter client name, address, building name, area, or meeting location..."
-                  value={form.locationDescription}
-                  onChange={handleChange}
-                  required
-                />
+      <input
+        type="text"
+        name="occasion"
+        className="form-control"
+        placeholder="Enter occasion (e.g. Diwali, Birthday, New Year)"
+        value={form.occasion}
+        onChange={handleChange}
+        maxLength={100}
+        required
+      />
+    </div>
 
-                <small className="text-secondary">
-                  Enter the complete client location details.
-                </small>
+    {/* Greeting Image Upload */}
+    <div className="col-md-6">
+      <label className="form-label fw-semibold">
+        <i className="bi bi-image text-info me-2"></i>
+        Greeting Card Image <span className="text-danger">*</span>
+      </label>
 
-              </div>
-            )}
+      <input
+        ref={greetingImageInputRef}
+        type="file"
+        className="form-control"
+        accept=".jpg,.jpeg,.png,image/jpeg,image/png"
+        onChange={handleGreetingImageChange}
+        required={!greetingImage}
+      />
 
+      <small className="text-secondary">
+        Supported formats: JPG, JPEG, PNG. Maximum size: 5 MB.
+      </small>
+    </div>
+
+    {/* Image Preview */}
+    {imagePreview && (
+      <div className="col-12">
+        <label className="form-label fw-semibold">
+          Greeting Card Preview
+        </label>
+
+      <div className="border rounded-3 p-3 greeting-preview-card">
+  <img
+    src={imagePreview}
+    alt="Greeting card preview"
+    className="img-fluid rounded-3 greeting-preview-image"
+  />
+
+          <div className="mt-3">
+            <button
+              type="button"
+              className="btn btn-outline-danger btn-sm"
+              onClick={() => {
+                setGreetingImage(null);
+                setImagePreview("");
+
+                if (greetingImageInputRef.current) {
+                  greetingImageInputRef.current.value = "";
+                }
+              }}
+            >
+              <i className="bi bi-trash me-2"></i>
+              Remove Image
+            </button>
+          </div>
+        </div>
+      </div>
+    )}
+
+  </div>
+)}
             {/* Recipient Type */}
             <div className="mb-4">
 
