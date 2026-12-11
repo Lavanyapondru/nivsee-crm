@@ -120,7 +120,7 @@ const ReadMoreText = ({ text, maxLength = 35 }) => {
 };
 
 
-const EmployeeTasks = () => {
+const EmployeeTasks = ({ employeeId, checkedOut, checkedIn }) => {
   const [tasks, setTasks] = useState([]);
   const [drafts, setDrafts] = useState({});
   const [loading, setLoading] = useState(true);
@@ -333,7 +333,13 @@ const handleViewTaskScreenshot = async (attachment) => {
 
  
 const handleTaskAction = async (task, action) => {
-
+if (!checkedIn || checkedOut) {
+  setTaskToast({
+    type: "warning",
+    message: "You cannot perform task actions after Logging out. Please continue tomorrow."
+  });
+  return;
+}
   // =====================================
   // PREVENT MULTIPLE ACTIVE TASKS
   // =====================================
@@ -427,12 +433,22 @@ const handleTaskAction = async (task, action) => {
     // =====================================
     // SUCCESS MESSAGE
     // =====================================
-    const messages = {
-      start: "Task started successfully.",
-      pause: "Task paused successfully. You can now start another task.",
-      submit: "Task completed and submitted successfully.",
-    };
+ // SUCCESS MESSAGE
+const messages = {
+  start: "Task started successfully.",
+  pause: "Task paused successfully. You can now start another task.",
+  submit: "Task completed and submitted successfully.",
+};
 
+if (action === "submit") {
+  setTaskToast({
+    type: "success",
+    message: messages.submit,
+  });
+  setSuccessMessage("");
+} else {
+  setSuccessMessage(messages[action]);
+}
     setSuccessMessage(messages[action]);
     if (action === "submit") {
   setWorkUpdateTask(null);
@@ -652,13 +668,24 @@ const columns = [
 
     return (
       <button
-        type="button"
-        className="employee-work-update-open-btn"
-        onClick={() => setWorkUpdateTask(task)}
-      >
-        <i className="bi bi-pencil-square"></i>
-        Add Work Update
-      </button>
+  type="button"
+  className="employee-work-update-open-btn"
+  onClick={() => {
+    if (!checkedIn || checkedOut) {
+      setTaskToast({
+        type: "warning",
+        message:
+          "You cannot add task updates after Logout. Please continue tomorrow.",
+      });
+      return;
+    }
+
+    setWorkUpdateTask(task);
+  }}
+>
+  <i className="bi bi-pencil-square"></i>
+  Add Work Update
+</button>
     );
   },
 },
@@ -687,7 +714,7 @@ const columns = [
           <button
             type="button"
             className="employee-task-submit task-action-start"
-            disabled={isSaving}
+            disabled={isSaving || !checkedIn || checkedOut}            
             onClick={() => handleTaskAction(task, "start")}
           >
             {isSaving ? "Please wait..." : "Start"}
@@ -698,8 +725,8 @@ const columns = [
           <button
             type="button"
             className="employee-task-submit task-action-resume"
-            disabled={isSaving}
-            onClick={() => handleTaskAction(task, "start")}
+             disabled={isSaving || !checkedIn || checkedOut}            
+             onClick={() => handleTaskAction(task, "start")}
           >
             {isSaving ? "Please wait..." : "Resume"}
           </button>
@@ -710,7 +737,7 @@ const columns = [
             <button
               type="button"
               className="employee-task-submit task-action-pause"
-              disabled={isSaving}
+              disabled={isSaving || !checkedIn || checkedOut}              
               onClick={() => handleTaskAction(task, "pause")}
             >
               {isSaving ? "Please wait..." : "Pause"}
@@ -719,8 +746,19 @@ const columns = [
             <button
               type="button"
               className="employee-task-submit task-action-submit"
-              disabled={isSaving}
-              onClick={() => setWorkUpdateTask(task)}
+             disabled={isSaving}
+             onClick={() => {
+  if (!checkedIn || checkedOut) {
+    setTaskToast({
+      type: "warning",
+      message:
+        "You cannot add task updates after checking out. Please continue tomorrow.",
+    });
+    return;
+  }
+
+  setWorkUpdateTask(task);
+}}
             >
               Submit
             </button>
@@ -840,7 +878,11 @@ const historyColumns = columns.filter(
     <span className="employee-task-toast-icon">!</span>
 
     <div>
-      <strong>Task Action Required</strong>
+      <strong>
+  {taskToast.type === "success"
+    ? "Task Submitted"
+    : "Task Action Required"}
+</strong>
       <p>{taskToast.message}</p>
     </div>
 
@@ -968,7 +1010,11 @@ const historyColumns = columns.filter(
         <button
           type="button"
           className="employee-work-update-submit"
-          disabled={savingTaskId === workUpdateTask.id}
+          disabled={
+             savingTaskId === workUpdateTask.id ||
+             !checkedIn ||
+             checkedOut
+          }
           onClick={() =>
             handleTaskAction(workUpdateTask, "submit")
           }

@@ -63,6 +63,8 @@ const getImageUrl = (path) => {
 function EmployeeWorkUpdates({
   report,
   loading = false,
+  checkedIn,
+  checkedOut,
   onSubmitted
 }) {
   const [entries, setEntries] = useState(createEmptyEntries);
@@ -117,7 +119,15 @@ function EmployeeWorkUpdates({
       )
     );
   };
+const handleRemoveScreenshot = (index) => {
+  setEntries((previous) =>
+    previous.map((entry, i) =>
+      i === index ? { ...entry, screenshot: null } : entry
+    )
+  );
 
+  setMessage("");
+};
  const validateEntries = () => {
   const nextErrors = {};
 
@@ -146,7 +156,12 @@ function EmployeeWorkUpdates({
 const handleSubmit = async (event) => {
   event.preventDefault();
   setMessage("");
-
+  if (!checkedIn || checkedOut) {
+    setMessage(
+      "You cannot submit Work Updates after checking out."
+    );
+    return;
+  }
   if (!validateEntries()) {
     setMessage(
       "Please complete all nine required hourly descriptions. The 7–8 PM slot is optional."
@@ -377,12 +392,24 @@ const handleSubmit = async (event) => {
                     : "Upload image"}
                 </label>
 
-                {entries[index].screenshot && (
-                  <span className="ewu-file-name">
-                    <FileImage size={13} />
-                    {entries[index].screenshot.name}
-                  </span>
-                )}
+           {entries[index].screenshot && (
+  <div className="ewu-selected-file">
+    <span className="ewu-file-name">
+      <FileImage size={13} />
+      {entries[index].screenshot.name}
+    </span>
+
+    <button
+      type="button"
+      className="ewu-remove-image"
+      onClick={() => handleRemoveScreenshot(index)}
+      disabled={saving}
+      title="Remove selected image"
+    >
+      Remove
+    </button>
+  </div>
+)}
               </div>
             </div>
           ))}
@@ -409,7 +436,7 @@ const handleSubmit = async (event) => {
           <button
             type="submit"
             className="ewu-submit-button"
-            disabled={saving}
+           disabled={saving || !checkedIn || checkedOut}
           >
             <Send size={16} />
             {saving ? "Submitting..." : "Submit Work Updates"}

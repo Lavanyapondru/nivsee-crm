@@ -785,18 +785,18 @@ const handleCheckOut = async () => {
   // Ask for a reason only when checkout is before the 9-hour window.
   if (isEarlyCheckout) {
     const result = await Swal.fire({
-      title: "Request Early Checkout",
+      title: "Request Early Logout",
       text: "You have not completed your 9-hour attendance window. Please provide a reason.",
       input: "textarea",
-      inputPlaceholder: "Enter your reason for early checkout...",
+      inputPlaceholder: "Enter your reason for early Logout...",
       inputAttributes: {
-        "aria-label": "Reason for early checkout"
+        "aria-label": "Reason for early Logout"
       },
       showCloseButton: true,
 closeButtonHtml: '<span aria-hidden="true">&times;</span>',
 showCancelButton: true,
 
-confirmButtonText: "Confirm Early Checkout",
+confirmButtonText: "Confirm Early Logout",
 cancelButtonText: "Continue Working",
 
 buttonsStyling: false,
@@ -827,7 +827,7 @@ hideClass: {
       color: "#E8F5FA",
       inputValidator: (value) => {
         if (!value || !value.trim()) {
-          return "Please enter a reason before checking out.";
+          return "Please enter a reason before Logout.";
         }
 
         if (value.trim().length < 5) {
@@ -853,10 +853,10 @@ hideClass: {
     await Swal.fire({
       icon: "success",
       title: isEarlyCheckout
-        ? "Early Checkout Completed"
-        : "Checked Out Successfully",
+        ? "Early Logout Completed"
+        : "You Logout Successfully",
       text: isEarlyCheckout
-        ? "Your early checkout reason has been saved."
+        ? "Your early Logout reason has been saved."
         : "Your 9-hour attendance window is complete.",
       confirmButtonColor: "#0EA5E9",
       background: "#08202F",
@@ -868,7 +868,7 @@ hideClass: {
 
     showToast(
       "warn",
-      error.message || "Unable to save check-out. Please try again."
+      error.message || "Unable to save log-out. Please try again."
     );
   }
 };
@@ -949,8 +949,8 @@ const ringR = 92;
     className="emp-topbar-logout mt-5"
     onClick={handleLogout}
   >
-    <LogOut size={12} />
-    Logout
+    <LogOut size={18} />
+    Exit
   </button>
 
           <div className="emp-sidebar-footer">
@@ -984,7 +984,7 @@ const ringR = 92;
     onClick={handleLogout}
   >
     <LogOut size={16} />
-    Logout
+   Exit
   </button>
 </div>
           </motion.div>
@@ -1243,7 +1243,7 @@ const ringR = 92;
       {checkedIn && checkedOut && (
         <div className="emp-note ok">
           <CheckCircle2 size={16} />
-          You have checked out for today. See you tomorrow!
+          You have Logged out for today. See you tomorrow!
         </div>
       )}
     </motion.div>
@@ -1565,16 +1565,15 @@ const ringR = 92;
   >
     {/* New hourly Work Updates module */}
     <EmployeeWorkUpdates
-      report={workUpdateReport}
-      loading={workUpdateLoading}
-      onSubmitted={(savedReport) => {
-        setWorkUpdateReport(savedReport);
-        showToast(
-          "ok",
-          "Work Updates submitted. Check In is now available."
-        );
-      }}
-    />
+  report={workUpdateReport}
+  loading={workUpdateLoading}
+  checkedIn={checkedIn}
+  checkedOut={checkedOut}
+  onSubmitted={(savedReport) => {
+    setWorkUpdateReport(savedReport);
+    showToast("ok", "Work Updates submitted. Check In is now available.");
+  }}
+/>
 
 
   </motion.div>
@@ -1787,7 +1786,11 @@ const ringR = 92;
 
         {/* Employee Tasks Module */}
 {activeModule === "Tasks & Projects" && (
-  <EmployeeTasks employeeId={employeeId} />
+  <EmployeeTasks
+    employeeId={employeeId}
+    checkedOut={checkedOut}
+    checkedIn={checkedIn}
+  />
 )}
 
           {/* {activeModule === "Leave Management" && (
